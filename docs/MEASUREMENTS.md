@@ -119,3 +119,28 @@ messages in the kernel log, and the screenshot is correct. Frame rate and
 smoothness were not measured. Software drawing remains the default.
 
 Not verified: start at boot, audio, camera, Bluetooth.
+
+## Eleven more chat models, first run (2026-12-19, OnePlus 6T, physical device)
+
+Through BSChat's API on the phone, CPU, 4 threads, under the thermal guard,
+question "What is India? Answer in two sentences.", at most 120 tokens,
+reasoning off. "Start" includes loading the model. The owner was using the
+phone during the run and requests collided (fixed afterwards by answering one
+request at a time), so treat these as a first reading, not a clean benchmark.
+The hottest sensor read 78 to 95 °C at the end of each answer.
+
+| Model | Start (s) | Tokens/s | Result |
+|---|---|---|---|
+| Qwen2.5 Coder 0.5B | 3.7 | 25.0 | answered (14 tokens; factually wrong) |
+| Gemma 3 1B | 5.5 | 6.8 | answered |
+| Qwen2.5 Coder 1.5B | 13.3 | 4.7 | answered |
+| DeepSeek R1 Distill 1.5B | 6.4 | 4.8 | all 120 tokens spent on reasoning, no answer text yet |
+| Llama 3.2 3B | 18.1 | 2.4 | answered |
+| Qwen2.5 Coder 3B | 17.3 | not reported | answer cut off by a collision |
+| Gemma 3 4B | 17.4 | 1.9 | answered |
+| Phi-4 Mini 3.8B | 13.1 | 1.8 | answered |
+| Qwen2.5 Coder 7B | 43.6 | 1.07 | answered |
+| DeepSeek R1 Distill 7B | 24.3 | 1.07 | all 120 tokens spent on reasoning |
+| Qwen3 8B | none | none | **no output in this run** (sensor at 94.9 °C; cause not established) |
+
+During the run there was never more than one model process.
