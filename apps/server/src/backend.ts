@@ -22,6 +22,9 @@ export class BackendError extends Error {
   }
 }
 
+/** Longer than h3-guard's kill_grace_s as set in scripts/phone/llama-guarded. */
+const STOP_GRACE_MS = 20000;
+
 export class LlamaBackend implements Backend {
   private child: ChildProcess | null = null;
   private model: Model | null = null;
@@ -126,7 +129,10 @@ export class LlamaBackend implements Backend {
     if (!child || child.exitCode !== null) return;
     const gone = new Promise<void>((resolve) => child.once("exit", () => resolve()));
     child.kill("SIGTERM");
-    const timer = setTimeout(() => child.kill("SIGKILL"), 5000);
+    // The child may be a supervisor (h3-guard) that needs time to stop the model
+    // process itself. Killing it earlier than its own grace period would leave
+    // that process running with nobody watching its temperature.
+    const timer = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
     await gone;
     clearTimeout(timer);
   }
