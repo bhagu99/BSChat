@@ -1,0 +1,12 @@
+{
+  "name": "@bschat/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BSChat local API server: model registry, memory budget, llama-server supervision, OpenAI-compatible proxy, conversation store.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

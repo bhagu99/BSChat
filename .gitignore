@@ -1,0 +1,8 @@
+node_modules/
+data/
+*.gguf
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.next/
+out/
