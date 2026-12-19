@@ -112,5 +112,10 @@ One request made while a GPU test kept a CPU core near 79 °C took 21 s to
 start and 130 s in all: the thermal guard had paused the model process (pause
 at 85 °C, resume below 75 °C). The interface now says so while it happens.
 
-Not verified: GPU rendering of the screen (`BSCHAT_RENDERER=gles2`,
-`BSCHAT_BROWSER_GPU=1`), start at boot, audio, camera, Bluetooth.
+GPU drawing of the screen (`BSCHAT_RENDERER=gles2 BSCHAT_BROWSER_GPU=1`),
+same day: sway and Chromium's GPU process both hold `/dev/dri/renderD128`
+open and have Mesa's `libgallium-26.3.1.so` loaded, no EGL errors, no GPU
+messages in the kernel log, and the screenshot is correct. Frame rate and
+smoothness were not measured. Software drawing remains the default.
+
+Not verified: start at boot, audio, camera, Bluetooth.

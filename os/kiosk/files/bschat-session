@@ -11,6 +11,12 @@ udevd --daemon
 udevadm trigger --action=add
 udevadm settle -t 15
 
+# GPU render node: let the unprivileged user open it, so the browser can draw
+# with the GPU when asked to (the compositor gets the display through seatd).
+# H3 Linux's mdev resets the node's mode when udev re-announces devices, hence
+# the wait. The mode stays changed on the running system until the next boot.
+sleep 3; chmod 666 /dev/dri/renderD* 2>/dev/null
+
 seatd -g seat &
 i=0; while [ ! -S /run/seatd.sock ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 
