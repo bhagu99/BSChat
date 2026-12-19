@@ -30,6 +30,17 @@ const MATH_ASK = /\b(calculate|compute|evaluate|how much is|what is)\b[^?\n]{0,4
 const REASON_WORDS =
   /\b(step by step|think (it )?through|reason(ing)? (about|through)|prove that|logic puzzle|riddle|pros and cons|trade-?offs?|analy[sz]e|which is better|compare .+ (with|to|and)|what would happen if|plan (a|an|the|my)\b)/i;
 
+const HINGLISH = /\b(hai|hain|kya|kyu|kyon|nahi|nahin|mujhe|mujhko|kaise|kaisa|batao|bataiye|aap|tum|mera|meri|mein|hoon|karo|karna|chahiye|accha|achha|theek|kab|kahan|kaun|kitna|samjhao|matlab)\b/gi;
+
+/** True when the text is mostly in a non-Latin script, or is Hindi written in Latin letters. */
+export function needsMultilingual(text: string): boolean {
+  const t = text.slice(0, 2000);
+  const letters = t.match(/\p{L}/gu)?.length ?? 0;
+  const latin = t.match(/\p{Script=Latin}/gu)?.length ?? 0;
+  if (letters >= 3 && (letters - latin) / letters >= 0.3) return true;
+  return (t.match(HINGLISH)?.length ?? 0) >= 2;
+}
+
 export function classify(text: string): { category: Category; reason: string } {
   const t = text.slice(0, 4000);
   if (CODE_FENCE.test(t)) return { category: "coding", reason: "contains a code block" };
@@ -51,7 +62,14 @@ export function route(text: string, registry: Registry, defaultModel: string | n
   const { category, reason } = classify(text);
   const general = (defaultModel ? registry.installedChatModels().find((m) => m.id === defaultModel) : undefined) ?? firstInstalled(registry, "general") ?? registry.installedChatModels()[0];
   if (!general) return null;
-  if (category === "general") return { model: general.id, category, reason, fallback: false };
+  if (category === "general") {
+    // Small English-first models write nonsense in other languages; prefer one measured to cope.
+    if (needsMultilingual(text)) {
+      const best = registry.installedChatModels().filter((m) => m.multilingual !== undefined).sort((x, y) => x.multilingual! - y.multilingual!)[0];
+      if (best) return { model: best.id, category, reason: "not written in English; using a model that handles other languages", fallback: false };
+    }
+    return { model: general.id, category, reason, fallback: false };
+  }
   const special = firstInstalled(registry, category);
   return special ? { model: special.id, category, reason, fallback: false } : { model: general.id, category, reason, fallback: true };
 }

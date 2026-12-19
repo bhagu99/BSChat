@@ -28,7 +28,8 @@
       "size_bytes": 1107409472,
       "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
       "license": "Apache-2.0",
-      "status": "measured"
+      "status": "measured",
+      "multilingual": 5
     },
     {
       "id": "qwen3-4b",
@@ -42,7 +43,8 @@
       "size_bytes": 2497281312,
       "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
       "license": "Apache-2.0",
-      "status": "measured"
+      "status": "measured",
+      "multilingual": 4
     },
     {
       "id": "gemma-3-1b",
@@ -57,7 +59,8 @@
       "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
       "license": "Gemma Terms of Use",
       "status": "pinned",
-      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use."
+      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use.",
+      "multilingual": 1
     },
     {
       "id": "llama-3.2-3b",
@@ -72,7 +75,8 @@
       "sha256": "6c1a2b41161032677be168d354123594c0e6e67d2b9227c84f296ad037c728ff",
       "license": "Llama 3.2 Community License",
       "status": "pinned",
-      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use. Third-party GGUF conversion of the publisher's weights."
+      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use. Third-party GGUF conversion of the publisher's weights.",
+      "multilingual": 2
     },
     {
       "id": "gemma-3-4b",
@@ -87,7 +91,8 @@
       "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
       "license": "Gemma Terms of Use",
       "status": "pinned",
-      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use."
+      "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use.",
+      "multilingual": 3
     },
     {
       "id": "qwen3-8b",
@@ -101,7 +106,8 @@
       "size_bytes": 5027783488,
       "sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
       "license": "Apache-2.0",
-      "status": "pinned"
+      "status": "pinned",
+      "multilingual": 6
     },
     {
       "id": "qwen2.5-7b",

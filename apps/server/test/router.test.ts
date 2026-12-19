@@ -45,3 +45,23 @@ test("a configured default model wins for general requests; no model means no ro
   assert.equal(route("hello", reg, "missing")!.model, "gen");
   assert.equal(route("hello", registry([])), null);
 });
+
+test("messages in other languages go to a model that handles them", async () => {
+  const { needsMultilingual } = await import("../src/router.ts");
+  assert.equal(needsMultilingual("भारत की राजधानी क्या है?"), true);
+  assert.equal(needsMultilingual("mujhe chai banane ka tarika batao"), true);
+  assert.equal(needsMultilingual("Привет, как дела?"), true);
+  assert.equal(needsMultilingual("What is the capital of India?"), false);
+  assert.equal(needsMultilingual("Tell me about the Taj Mahal in Agra"), false);
+  const reg = new Registry(
+    [
+      { id: "tiny", name: "Tiny", category: "general", runtime: "llama.cpp", status: "pinned" },
+      { id: "multi-b", name: "B", category: "general", runtime: "llama.cpp", status: "pinned", multilingual: 2 },
+      { id: "multi-a", name: "A", category: "general", runtime: "llama.cpp", status: "pinned", multilingual: 1 },
+    ],
+    "/nonexistent",
+  );
+  reg.isInstalled = () => true;
+  assert.equal(route("भारत की राजधानी क्या है?", reg)!.model, "multi-a");
+  assert.equal(route("What is the capital of India?", reg)!.model, "tiny");
+});

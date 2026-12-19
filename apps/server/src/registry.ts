@@ -19,6 +19,8 @@ export interface Model {
   license?: string;
   note?: string;
   experimental?: boolean;
+  /** Set on models seen to answer well in languages other than English; lower is preferred. */
+  multilingual?: number;
   /** Peak resident memory seen on the phone, when measured. */
   measured_peak_rss_bytes?: number;
 }
