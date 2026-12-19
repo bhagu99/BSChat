@@ -1,4 +1,6 @@
 // HTTP API: OpenAI-compatible chat on /v1, BSChat's own resources on /api.
+import fs from "node:fs";
+import path from "node:path";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { BackendError, type Backend } from "./backend.ts";
@@ -11,6 +13,8 @@ export interface AppDeps {
   store: Store;
   backend: Backend;
   apiKey: string | null;
+  webDir?: string | null;
+  corsOrigin?: string | null;
 }
 
 const MAX_BODY = 4 * 1024 * 1024;
@@ -175,6 +179,41 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
   }
 }
 
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
+  ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json",
+};
+
+/** Serves a file of the built interface. Returns false when there is none. */
+function serveStatic(webDir: string, urlPath: string, res: ServerResponse): boolean {
+  let rel: string;
+  try {
+    rel = decodeURIComponent(urlPath);
+  } catch {
+    return false;
+  }
+  if (rel.includes("\0")) return false;
+  const root = path.resolve(webDir);
+  let file = path.resolve(root, "." + path.posix.normalize("/" + rel));
+  // Never leave the interface folder, whatever the URL says.
+  if (file !== root && !file.startsWith(root + path.sep)) return false;
+  try {
+    if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+    const data = fs.readFileSync(file);
+    const hashed = urlPath.startsWith("/_next/static/");
+    res.writeHead(200, {
+      "content-type": MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream",
+      "content-length": data.length,
+      "cache-control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+    });
+    res.end(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createApp(deps: AppDeps): http.Server {
   return http.createServer((req, res) => {
     handle(req, res, deps).catch((e: unknown) => {
@@ -190,7 +229,18 @@ async function handle(req: IncomingMessage, res: ServerResponse, deps: AppDeps):
   const p = url.pathname;
   const method = req.method ?? "GET";
 
+  if (deps.corsOrigin && req.headers.origin === deps.corsOrigin) {
+    res.setHeader("access-control-allow-origin", deps.corsOrigin);
+    res.setHeader("vary", "origin");
+    if (method === "OPTIONS") {
+      res.writeHead(204, { "access-control-allow-methods": "GET, POST, PATCH, DELETE", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "600" });
+      res.end();
+      return;
+    }
+  }
   if (p === "/healthz" && method === "GET") return send(res, 200, { ok: true });
+  // The interface itself holds no data, so it is served without the key.
+  if (deps.webDir && method === "GET" && !p.startsWith("/v1/") && !p.startsWith("/api/") && serveStatic(deps.webDir, p, res)) return;
   if (!authorized(req, deps.apiKey)) throw new HttpError(401, "missing or wrong API key");
 
   if (p === "/v1/models" && method === "GET") {
@@ -212,6 +262,15 @@ async function handle(req: IncomingMessage, res: ServerResponse, deps: AppDeps):
     const body = await readJson(req);
     if (body.title !== undefined && (typeof body.title !== "string" || body.title.length > 200)) throw new HttpError(400, "title must be a string of at most 200 characters");
     return send(res, 201, deps.store.createConversation(body.title as string | undefined));
+  }
+  const cut = /^\/api\/conversations\/([0-9a-f-]{36})\/truncate$/.exec(p);
+  if (cut && method === "POST") {
+    // Used by "regenerate" and "edit message": drop a message and all after it.
+    const body = await readJson(req);
+    if (typeof body.from_message_id !== "string") throw new HttpError(400, "from_message_id is required");
+    const removed = deps.store.truncateFrom(cut[1], body.from_message_id);
+    if (removed === null) throw new HttpError(404, "message not found in this conversation");
+    return send(res, 200, { removed });
   }
   const one = /^\/api\/conversations\/([0-9a-f-]{36})$/.exec(p);
   if (one) {

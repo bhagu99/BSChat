@@ -3,6 +3,9 @@
 // streaming pass-through, auth), not inference.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { BackendError, type Backend } from "../src/backend.ts";
@@ -35,7 +38,7 @@ function fakeUpstream(seen: unknown[]): http.Server {
   });
 }
 
-async function setup(apiKey: string | null = null) {
+async function setup(apiKey: string | null = null, webDir: string | null = null) {
   const seen: unknown[] = [];
   const upstream = fakeUpstream(seen);
   const upstreamUrl = await listen(upstream);
@@ -51,7 +54,7 @@ async function setup(apiKey: string | null = null) {
     active: () => active,
     async stop() {},
   };
-  const app = createApp({ registry, store, backend, apiKey });
+  const app = createApp({ registry, store, backend, apiKey, webDir });
   const url = await listen(app);
   const close = () => {
     app.close();
@@ -110,6 +113,37 @@ test("conversations can be renamed, pinned, searched and deleted", async () => {
   assert.equal((await fetch(`${t.url}/api/conversations/${a.id}`)).status, 404);
   assert.equal(t.store.listMessages(a.id).length, 0, "messages go with their conversation");
   t.close();
+});
+
+test("truncate drops a message and everything after it", async () => {
+  const t = await setup();
+  const conv = await (await fetch(`${t.url}/api/conversations`, json({}))).json();
+  t.store.addMessage(conv.id, "user", "a");
+  const second = t.store.addMessage(conv.id, "assistant", "b");
+  t.store.addMessage(conv.id, "user", "c");
+  const r = await fetch(`${t.url}/api/conversations/${conv.id}/truncate`, json({ from_message_id: second.id }));
+  assert.deepEqual(await r.json(), { removed: 2 });
+  assert.deepEqual(t.store.listMessages(conv.id).map((m) => m.content), ["a"]);
+  assert.equal((await fetch(`${t.url}/api/conversations/${conv.id}/truncate`, json({ from_message_id: second.id }))).status, 404);
+  t.close();
+});
+
+test("the built interface is served, and URLs cannot escape its folder", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bschat-web-"));
+  fs.writeFileSync(path.join(dir, "index.html"), "<h1>ui</h1>");
+  fs.writeFileSync(path.join(dir, "..", "bschat-secret.txt"), "secret");
+  const t = await setup("key", dir);
+  const home = await fetch(`${t.url}/`);
+  assert.equal(home.status, 200);
+  assert.equal(await home.text(), "<h1>ui</h1>");
+  for (const evil of ["/../bschat-secret.txt", "/..%2fbschat-secret.txt", "/%2e%2e/bschat-secret.txt", "/..%5cbschat-secret.txt"]) {
+    const r = await new Promise<number>((resolve) => http.get(`${t.url}${evil}`, { headers: { authorization: "Bearer key" } }, (res) => { res.resume(); resolve(res.statusCode ?? 0); }));
+    assert.equal(r, 404, evil);
+  }
+  assert.equal((await fetch(`${t.url}/api/models`)).status, 401, "the API still needs the key");
+  t.close();
+  fs.rmSync(path.join(dir, "..", "bschat-secret.txt"));
+  fs.rmSync(dir, { recursive: true });
 });
 
 test("bad requests are refused with clear errors", async () => {

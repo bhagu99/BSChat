@@ -29,3 +29,7 @@ The server listens on `127.0.0.1`. Any other address is refused at start-up unle
 ## 7. The registry states how sure we are
 
 A model is `candidate` (named only), `pinned` (exact revision, checksum, size and licence recorded) or `measured` (run on the phone). Only pinned and measured models can be installed. Download URLs must point at a fixed revision, never a branch.
+
+## 8. The interface is a static export served by the API server
+
+`apps/web` is a Next.js app built with `output: "export"`; `apps/server` serves the resulting files. The brief names Next.js API routes for the back end, but a second Node.js process on a 10 GB phone that also holds a multi-gigabyte model buys nothing here: the API already exists in `apps/server`. **Changes if:** a feature needs server rendering.

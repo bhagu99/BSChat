@@ -2,16 +2,17 @@
 
 An offline, multi-model AI assistant for the OnePlus 6T (McLaren Edition, `fajita`). No cloud API, no subscription, no network needed after setup.
 
-**Status: early.** What exists today is the local API server and the model registry. There is no chat interface yet. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is not, and [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) for every number measured on the real phone.
+**Status: early.** What exists today is the local API server, the model registry and a first chat interface. None of the application has run on the phone yet; the models have. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is not, and [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) for every number measured on the real phone.
 
 ## What works
 
 | Part | State |
 |---|---|
-| `apps/server`: OpenAI-compatible chat endpoint, streaming, stop, conversation history in SQLite, model list, system readings, API key, memory budget before loading a model | Written, 14 tests pass on a PC against a stand-in for `llama-server`. Not yet run on the phone |
+| `apps/server`: OpenAI-compatible chat endpoint, streaming, stop, conversation history in SQLite, model list, system readings, API key, memory budget before loading a model, serves the interface | Written, 16 tests pass on a PC against a stand-in for `llama-server`. Not yet run on the phone |
+| `apps/web`: chat interface (history, search, pin, rename, temporary chat, streaming, stop, regenerate, edit, Markdown, code, formulas, dark and light) | Written, checked in a desktop browser against stand-in answers. Not yet used with a real model or on the phone |
 | `models/registry.json`: every model from the project brief, with its verification state | 4 models pinned by revision and checksum; the rest are candidates that cannot be enabled |
 | Operating system for the phone | Provided by [H3 Linux](https://github.com/bhagu99/h3-linux), which boots on the 6T from RAM without flashing anything |
-| Chat interface, model router, voice, documents, tools | Not started |
+| Model router, voice, documents, tools, attachments | Not started |
 
 ## Run the server (development PC or phone)
 
@@ -46,6 +47,8 @@ curl http://127.0.0.1:8787/v1/chat/completions -H 'content-type: application/jso
 | `BSCHAT_CONTEXT` | `4096` | Context length in tokens |
 | `BSCHAT_GPU_LAYERS` | `0` | Layers on the GPU. Keep 0 on the 6T: the GPU is slower for chat models (see measurements) |
 | `BSCHAT_RESERVE_MB` | `1024` | RAM that must stay free after loading a model |
+| `BSCHAT_WEB_DIR` | `apps/web/out` if built | Folder of the built interface to serve |
+| `BSCHAT_CORS_ORIGIN` | unset | One extra browser origin allowed to call the API (development) |
 | `BSCHAT_OVERHEAD_MB` | `512` | Added to a model's file size when its real peak memory is not yet measured |
 
 ### API
@@ -57,6 +60,7 @@ curl http://127.0.0.1:8787/v1/chat/completions -H 'content-type: application/jso
 | `GET /api/models` | The whole registry with installed and active flags |
 | `GET /api/system` | Memory, swap, hottest temperature, battery, active model |
 | `GET, POST /api/conversations`, `GET, PATCH, DELETE /api/conversations/:id` | History: list, search (`?q=`), create, rename, pin, delete |
+| `POST /api/conversations/:id/truncate` | Drop a message and all later ones (regenerate, edit) |
 
 ## Phone, installation and recovery
 

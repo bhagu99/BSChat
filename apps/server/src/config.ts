@@ -1,5 +1,6 @@
 // Runtime configuration, from environment variables only. Defaults are the
 // safe ones: listen on localhost, no LAN access, one model in memory.
+import fs from "node:fs";
 import path from "node:path";
 
 export interface Config {
@@ -18,6 +19,10 @@ export interface Config {
   reserveBytes: number;
   /** Added to a model's file size when no measured peak is known, in bytes. */
   overheadBytes: number;
+  /** Folder with the built chat interface (apps/web/out), or null. */
+  webDir: string | null;
+  /** One extra origin allowed to call the API from a browser (development). */
+  corsOrigin: string | null;
 }
 
 function int(name: string, fallback: number): number {
@@ -26,6 +31,11 @@ function int(name: string, fallback: number): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 0) throw new Error(`${name} must be a non-negative integer, got "${raw}"`);
   return n;
+}
+
+function defaultWebDir(root: string): string | null {
+  const dir = path.join(root, "apps", "web", "out");
+  return fs.existsSync(path.join(dir, "index.html")) ? dir : null;
 }
 
 export function loadConfig(root: string): Config {
@@ -50,5 +60,7 @@ export function loadConfig(root: string): Config {
     gpuLayers: int("BSCHAT_GPU_LAYERS", 0),
     reserveBytes: int("BSCHAT_RESERVE_MB", 1024) * 1024 * 1024,
     overheadBytes: int("BSCHAT_OVERHEAD_MB", 512) * 1024 * 1024,
+    webDir: process.env.BSCHAT_WEB_DIR ?? defaultWebDir(root),
+    corsOrigin: process.env.BSCHAT_CORS_ORIGIN || null,
   };
 }

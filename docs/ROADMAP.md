@@ -15,7 +15,7 @@ Legend: **done** (phone evidence), **written** (code and CI tests, not yet run o
 | Node.js on the phone | **open**: the phone's system uses glibc, so the official arm64 build should run from `/data`; not tried |
 | Server running on the phone, reached over USB networking | **open** |
 | Qwen3 1.7B as the default model | **done** as a measurement: 4.3 generated tokens/s on the CPU. Not yet served through the API |
-| Chat interface (Next.js, streaming, Markdown, code blocks, dark and light) | **open** |
+| Chat interface (Next.js, streaming, Markdown, code blocks, formulas, dark and light) | **written** (`apps/web`), checked in a desktop browser with stand-in answers only |
 
 ## Phase 2: Hardware acceleration
 
@@ -56,5 +56,5 @@ These follow from measurements, or are estimates where marked.
 ## Next steps, in order
 
 1. Get `llama-server` and Node.js onto the phone; run `apps/server` there; measure time to first token through the API.
-2. Build the chat interface against that API.
+2. Use the interface with a real model on the phone; fix what that shows.
 3. Model downloads with checksum verification in the server.

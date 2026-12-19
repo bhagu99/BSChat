@@ -1,0 +1,102 @@
+// Client for the BSChat server. Same origin in production; in development
+// set NEXT_PUBLIC_API_BASE to the server's address.
+const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
+
+export interface Conversation {
+  id: string;
+  title: string;
+  pinned: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface Message {
+  id: string;
+  role: "system" | "user" | "assistant";
+  content: string;
+  model: string | null;
+}
+
+export interface ModelInfo {
+  id: string;
+  name: string;
+  category: string;
+  runtime: string;
+  status: string;
+  installed: boolean;
+  active: boolean;
+  size_bytes?: number;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(BASE + path, init);
+  if (!res.ok) {
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      message = (await res.json())?.error?.message ?? message;
+    } catch {
+      /* not JSON: keep the status line */
+    }
+    throw new Error(message);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+const post = (body: unknown, method = "POST"): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export const api = {
+  models: () => request<{ models: ModelInfo[] }>("/api/models").then((r) => r.models),
+  conversations: (q?: string) => request<{ conversations: Conversation[] }>(`/api/conversations${q ? `?q=${encodeURIComponent(q)}` : ""}`).then((r) => r.conversations),
+  conversation: (id: string) => request<Conversation & { messages: Message[] }>(`/api/conversations/${id}`),
+  create: (title?: string) => request<Conversation>("/api/conversations", post(title ? { title } : {})),
+  update: (id: string, patch: { title?: string; pinned?: boolean }) => request<Conversation>(`/api/conversations/${id}`, post(patch, "PATCH")),
+  remove: (id: string) => request<void>(`/api/conversations/${id}`, { method: "DELETE" }),
+  truncate: (id: string, fromMessageId: string) => request<{ removed: number }>(`/api/conversations/${id}/truncate`, post({ from_message_id: fromMessageId })),
+};
+
+export interface ChatRequest {
+  model: string;
+  messages: { role: string; content: string }[];
+  conversationId?: string;
+  signal: AbortSignal;
+  onText: (delta: string) => void;
+}
+
+/** Streams one answer. Resolves when the stream ends or is aborted. */
+export async function streamChat({ model, messages, conversationId, signal, onText }: ChatRequest): Promise<void> {
+  const res = await fetch(BASE + "/v1/chat/completions", {
+    ...post({ model, messages, stream: true, ...(conversationId ? { conversation_id: conversationId } : {}) }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      message = (await res.json())?.error?.message ?? message;
+    } catch {
+      /* keep the status line */
+    }
+    throw new Error(message);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    pending += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = pending.indexOf("\n")) >= 0) {
+      const line = pending.slice(0, nl).trim();
+      pending = pending.slice(nl + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      try {
+        const delta = JSON.parse(data)?.choices?.[0]?.delta?.content;
+        if (typeof delta === "string" && delta) onText(delta);
+      } catch {
+        /* partial event */
+      }
+    }
+  }
+}

@@ -1,0 +1,373 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { api, streamChat, type Conversation, type Message, type ModelInfo } from "@/lib/api";
+import Markdown, { CopyButton } from "./Markdown";
+import { IconClose, IconEdit, IconGhost, IconMenu, IconMoon, IconPin, IconPlus, IconRetry, IconSearch, IconSend, IconStop, IconSun, IconTrash } from "./Icons";
+
+type Shown = Pick<Message, "role" | "content" | "model"> & { id?: string };
+
+const iconButton = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-rail hover:text-ink disabled:opacity-40";
+
+// The theme lives on <html class="dark">; components read it from there.
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener("bschat-theme", onChange);
+  return () => window.removeEventListener("bschat-theme", onChange);
+}
+const isDark = () => document.documentElement.classList.contains("dark");
+
+export default function Chat() {
+  const [models, setModels] = useState<ModelInfo[]>([]);
+  const [modelId, setModelId] = useState("");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [query, setQuery] = useState("");
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [temporary, setTemporary] = useState(false);
+  const [messages, setMessages] = useState<Shown[]>([]);
+  const [streaming, setStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editText, setEditText] = useState("");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState("");
+  const [sidebar, setSidebar] = useState(false);
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
+  const abortRef = useRef<AbortController | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const installed = models.filter((m) => m.installed && m.runtime === "llama.cpp");
+
+  const refreshList = useCallback(async (q: string) => {
+    try {
+      setConversations(await api.conversations(q || undefined));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    api
+      .models()
+      .then((list) => {
+        setModels(list);
+        const usable = list.filter((m) => m.installed && m.runtime === "llama.cpp");
+        const saved = localStorage.getItem("bschat-model");
+        const pick = usable.find((m) => m.id === saved) ?? usable.find((m) => m.active) ?? usable[0];
+        if (pick) setModelId(pick.id);
+      })
+      .catch((e: Error) => setError(`Cannot reach the BSChat server: ${e.message}`));
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => refreshList(query), query ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [query, refreshList]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
+
+  function toggleTheme() {
+    const next = !dark;
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("bschat-theme", next ? "dark" : "light");
+    window.dispatchEvent(new Event("bschat-theme"));
+  }
+
+  function chooseModel(id: string) {
+    setModelId(id);
+    localStorage.setItem("bschat-model", id);
+  }
+
+  function newChat(temp: boolean) {
+    abortRef.current?.abort();
+    setCurrentId(null);
+    setTemporary(temp);
+    setMessages([]);
+    setError(null);
+    setEditing(null);
+    setSidebar(false);
+    inputRef.current?.focus();
+  }
+
+  async function open(id: string) {
+    abortRef.current?.abort();
+    setError(null);
+    setEditing(null);
+    setSidebar(false);
+    try {
+      const c = await api.conversation(id);
+      setCurrentId(id);
+      setTemporary(false);
+      setMessages(c.messages);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  /** Sends `text` after the messages in `history` and streams the answer. */
+  async function run(text: string, history: Shown[], conversationId: string | null) {
+    if (!modelId) {
+      setError("No model is installed. Copy a model file from the registry into the models folder.");
+      return;
+    }
+    setError(null);
+    setStreaming(true);
+    const user: Shown = { role: "user", content: text, model: null };
+    setMessages([...history, user, { role: "assistant", content: "", model: modelId }]);
+    const abort = new AbortController();
+    abortRef.current = abort;
+    let id = conversationId;
+    try {
+      if (!temporary && !id) {
+        id = (await api.create(text.replace(/\s+/g, " ").trim().slice(0, 60) || "New chat")).id;
+        setCurrentId(id);
+      }
+      await streamChat({
+        model: modelId,
+        conversationId: temporary ? undefined : id!,
+        // A stored conversation keeps its history on the server.
+        messages: temporary ? [...history, user].map(({ role, content }) => ({ role, content })) : [{ role: "user", content: text }],
+        signal: abort.signal,
+        onText: (delta) =>
+          setMessages((prev) => {
+            const last = prev[prev.length - 1];
+            return [...prev.slice(0, -1), { ...last, content: last.content + delta }];
+          }),
+      });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setError((e as Error).message);
+    } finally {
+      setStreaming(false);
+      abortRef.current = null;
+      if (!temporary && id) {
+        // Reload to pick up the stored message ids (needed for edit and regenerate).
+        try {
+          const c = await api.conversation(id);
+          setMessages((prev) => (c.messages.length >= prev.length - 1 ? c.messages : prev));
+        } catch {
+          /* keep what is on screen */
+        }
+        refreshList(query);
+      }
+    }
+  }
+
+  function send() {
+    const text = draft.trim();
+    if (!text || streaming) return;
+    setDraft("");
+    run(text, messages, currentId);
+  }
+
+  /** Re-asks from the user message at `index`, optionally with new text. */
+  async function redo(index: number, text: string) {
+    if (streaming) return;
+    const target = messages[index];
+    setEditing(null);
+    try {
+      if (!temporary && currentId && target.id) await api.truncate(currentId, target.id);
+      await run(text, messages.slice(0, index), currentId);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function regenerate() {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === "user") return redo(i, messages[i].content);
+    }
+  }
+
+  async function rename(id: string) {
+    const title = renameText.trim();
+    setRenaming(null);
+    if (!title) return;
+    try {
+      await api.update(id, { title });
+      refreshList(query);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function togglePin(c: Conversation) {
+    try {
+      await api.update(c.id, { pinned: !c.pinned });
+      refreshList(query);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function remove(c: Conversation) {
+    if (!window.confirm(`Delete "${c.title}"? This cannot be undone.`)) return;
+    try {
+      await api.remove(c.id);
+      if (c.id === currentId) newChat(false);
+      refreshList(query);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const current = conversations.find((c) => c.id === currentId);
+  const lastIsAnswer = messages.length > 0 && messages[messages.length - 1].role === "assistant";
+
+  return (
+    <div className="flex h-dvh overflow-hidden">
+      {sidebar && <button aria-label="Close menu" className="fixed inset-0 z-20 bg-black/40 md:hidden" onClick={() => setSidebar(false)} />}
+
+      <aside className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col border-r border-line bg-rail transition-transform md:static md:translate-x-0 ${sidebar ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="flex items-center gap-2 p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.svg" alt="" width={28} height={28} className="rounded-md" />
+          <span className="flex-1 text-lg font-semibold">BSChat</span>
+          <button className={`${iconButton} md:hidden`} aria-label="Close menu" onClick={() => setSidebar(false)}>
+            <IconClose />
+          </button>
+        </div>
+        <div className="flex gap-2 px-3">
+          <button className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-accent font-medium text-accent-ink hover:opacity-90" onClick={() => newChat(false)}>
+            <IconPlus /> New chat
+          </button>
+          <button className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-muted hover:bg-panel hover:text-ink" aria-label="New temporary chat (not saved)" title="Temporary chat (not saved)" onClick={() => newChat(true)}>
+            <IconGhost />
+          </button>
+        </div>
+        <label className="mx-3 mt-3 flex items-center gap-2 rounded-lg border border-line bg-panel px-2 text-muted focus-within:border-accent">
+          <IconSearch />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="h-9 w-full bg-transparent text-sm text-ink outline-none focus-visible:outline-none placeholder:text-muted" />
+        </label>
+        <nav className="mt-2 flex-1 overflow-y-auto px-2 pb-2" aria-label="Conversations">
+          {conversations.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">{query ? "No chats match." : "No saved chats yet."}</p>}
+          <ul className="flex flex-col gap-0.5">
+            {conversations.map((c) => (
+              <li key={c.id} className={`group flex items-center rounded-lg ${c.id === currentId ? "bg-panel" : "hover:bg-panel/60"}`}>
+                {renaming === c.id ? (
+                  <input
+                    autoFocus
+                    value={renameText}
+                    onChange={(e) => setRenameText(e.target.value)}
+                    onBlur={() => rename(c.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") rename(c.id);
+                      if (e.key === "Escape") setRenaming(null);
+                    }}
+                    aria-label="Chat title"
+                    maxLength={200}
+                    className="m-1 h-8 w-full rounded-md border border-accent bg-panel px-2 text-sm outline-none"
+                  />
+                ) : (
+                  <>
+                    <button className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-2 text-left text-sm" onClick={() => open(c.id)}>
+                      {c.pinned && <span className="text-accent"><IconPin filled /></span>}
+                      <span className="truncate">{c.title}</span>
+                    </button>
+                    <span className="flex opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                      <button className={`${iconButton} h-8 w-8`} aria-label={c.pinned ? "Unpin chat" : "Pin chat"} onClick={() => togglePin(c)}><IconPin filled={c.pinned} /></button>
+                      <button className={`${iconButton} h-8 w-8`} aria-label="Rename chat" onClick={() => { setRenaming(c.id); setRenameText(c.title); }}><IconEdit /></button>
+                      <button className={`${iconButton} h-8 w-8 hover:text-danger`} aria-label="Delete chat" onClick={() => remove(c)}><IconTrash /></button>
+                    </span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p className="border-t border-line px-3 py-2 text-xs text-muted">Runs on this device. Nothing leaves it.</p>
+      </aside>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-2 border-b border-line px-2 py-2">
+          <button className={`${iconButton} md:hidden`} aria-label="Open menu" onClick={() => setSidebar(true)}><IconMenu /></button>
+          <h1 className="min-w-0 flex-1 truncate px-1 text-base font-medium">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
+          <label className="sr-only" htmlFor="model">Model</label>
+          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 max-w-[45vw] rounded-md border border-line bg-panel px-2 text-sm">
+            {installed.length === 0 && <option value="">No model installed</option>}
+            {installed.map((m) => (
+              <option key={m.id} value={m.id}>{m.name}{m.active ? " (loaded)" : ""}</option>
+            ))}
+          </select>
+          <button className={iconButton} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto flex max-w-3xl flex-col gap-5 px-3 py-5">
+            {messages.length === 0 && (
+              <div className="py-16 text-center">
+                <p className="text-2xl font-semibold">What can I help with?</p>
+                <p className="mt-2 text-sm text-muted">{temporary ? "This chat is not saved and is forgotten when you leave it." : "Answers are generated on this device and may take a moment to start."}</p>
+              </div>
+            )}
+            {messages.map((m, i) =>
+              m.role === "user" ? (
+                <div key={m.id ?? `u${i}`} className="group flex flex-col items-end gap-1">
+                  {editing === i ? (
+                    <div className="w-full rounded-2xl border border-accent bg-panel p-2">
+                      <textarea autoFocus value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} aria-label="Edit message" className="w-full resize-y bg-transparent p-1 outline-none" />
+                      <div className="flex justify-end gap-2">
+                        <button className="h-9 rounded-md px-3 text-sm text-muted hover:bg-rail" onClick={() => setEditing(null)}>Cancel</button>
+                        <button className="h-9 rounded-md bg-accent px-3 text-sm font-medium text-accent-ink disabled:opacity-40" disabled={!editText.trim()} onClick={() => redo(i, editText.trim())}>Send</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-user px-4 py-2.5 [overflow-wrap:anywhere]">{m.content}</div>
+                      <button className={`${iconButton} h-8 w-8 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100`} aria-label="Edit message" disabled={streaming} onClick={() => { setEditing(i); setEditText(m.content); }}><IconEdit /></button>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div key={m.id ?? `a${i}`} className="flex flex-col gap-1">
+                  {m.content ? <Markdown text={m.content} /> : <p className="cursor text-muted">{streaming ? "Loading the model and thinking" : "(no answer)"}</p>}
+                  {!(streaming && i === messages.length - 1) && m.content && (
+                    <div className="flex items-center gap-1 text-xs text-muted">
+                      <CopyButton text={m.content} label="Copy answer" />
+                      {i === messages.length - 1 && <button className={`${iconButton} h-8 w-8`} aria-label="Regenerate answer" title="Regenerate" onClick={regenerate}><IconRetry /></button>}
+                      {m.model && <span className="ml-1 font-mono">{m.model}</span>}
+                    </div>
+                  )}
+                </div>
+              ),
+            )}
+            {error && (
+              <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+                {error}
+                {!streaming && lastIsAnswer && <button className="ml-2 underline" onClick={regenerate}>Try again</button>}
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+        </div>
+
+        <form className="border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-line bg-panel p-2 focus-within:border-accent">
+            <textarea
+              ref={inputRef}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  send();
+                }
+              }}
+              rows={1}
+              placeholder="Message BSChat"
+              aria-label="Message"
+              className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none focus-visible:outline-none placeholder:text-muted [field-sizing:content]"
+            />
+            {streaming ? (
+              <button type="button" aria-label="Stop generating" className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink text-bg" onClick={() => abortRef.current?.abort()}><IconStop /></button>
+            ) : (
+              <button type="submit" aria-label="Send message" disabled={!draft.trim()} className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-ink disabled:opacity-40"><IconSend /></button>
+            )}
+          </div>
+        </form>
+      </main>
+    </div>
+  );
+}

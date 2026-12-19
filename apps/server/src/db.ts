@@ -116,6 +116,13 @@ export class Store {
     return { id, conversation_id: conversationId, role, content, model, created_at: now };
   }
 
+  /** Deletes the given message and every later one. Returns how many went. */
+  truncateFrom(conversationId: string, messageId: string): number | null {
+    const row = this.db.prepare("SELECT seq FROM messages WHERE id = ? AND conversation_id = ?").get(messageId, conversationId) as { seq: number } | undefined;
+    if (!row) return null;
+    return Number(this.db.prepare("DELETE FROM messages WHERE conversation_id = ? AND seq >= ?").run(conversationId, row.seq).changes);
+  }
+
   listMessages(conversationId: string): Message[] {
     return this.db
       .prepare("SELECT id, conversation_id, role, content, model, created_at FROM messages WHERE conversation_id = ? ORDER BY seq")

@@ -16,10 +16,11 @@ fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 const registry = Registry.load(config.registryPath, config.modelsDir);
 const store = new Store(config.dbPath);
 const backend = new LlamaBackend(config, registry);
-const app = createApp({ registry, store, backend, apiKey: config.apiKey });
+const app = createApp({ registry, store, backend, apiKey: config.apiKey, webDir: config.webDir, corsOrigin: config.corsOrigin });
 
 app.listen(config.port, config.host, () => {
   console.log(`bschat-server listening on http://${config.host}:${config.port}`);
+  console.log(config.webDir ? `chat interface served from ${config.webDir}` : "chat interface not built (apps/web/out missing): API only");
   console.log(`installed chat models: ${registry.installedChatModels().map((m) => m.id).join(", ") || "none"}`);
 });
 

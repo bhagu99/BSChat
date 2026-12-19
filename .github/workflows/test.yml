@@ -15,3 +15,18 @@ jobs:
       - name: Server tests (CI only, no model and no phone involved)
         working-directory: apps/server
         run: npm test
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Build the interface (type check, lint and static export)
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
