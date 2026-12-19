@@ -1,0 +1,15 @@
+#!/bin/sh
+# Opens BSChat full-screen. Restarts the browser if it exits, so the screen
+# never ends up empty. BSCHAT_BROWSER_GPU=1 lets the browser use the GPU;
+# the default is software drawing, which needs nothing from the GPU driver.
+URL="${BSCHAT_URL:-http://127.0.0.1:8787/}"
+GPU_FLAGS="--disable-gpu"
+[ "${BSCHAT_BROWSER_GPU:-0}" = 1 ] && GPU_FLAGS="--ignore-gpu-blocklist"
+while :; do
+  chromium --ozone-platform=wayland --kiosk --app="$URL" \
+    --no-first-run --noerrdialogs --disable-infobars --disable-translate \
+    --disable-features=Translate,MediaRouter --disable-sync --disable-background-networking \
+    --disable-component-update --password-store=basic --overscroll-history-navigation=0 \
+    --user-data-dir="$HOME/.bschat-browser" $GPU_FLAGS
+  sleep 2
+done

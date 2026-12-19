@@ -16,7 +16,12 @@ fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 const registry = Registry.load(config.registryPath, config.modelsDir);
 const store = new Store(config.dbPath);
 const backend = new LlamaBackend(config, registry);
-const app = createApp({ registry, store, backend, apiKey: config.apiKey, webDir: config.webDir, corsOrigin: config.corsOrigin, defaultModel: config.defaultModel });
+const deps = { registry, store, backend, webDir: config.webDir, corsOrigin: config.corsOrigin, defaultModel: config.defaultModel };
+const app = createApp({ ...deps, apiKey: config.apiKey });
+// When the server is opened to another address, the device's own screen still
+// reaches it on localhost, without the key: same trust as the localhost default.
+const local = config.localListener ? createApp({ ...deps, apiKey: null }) : null;
+local?.listen(config.port, "127.0.0.1", () => console.log(`bschat-server also listening on http://127.0.0.1:${config.port} (this device only, no key)`));
 
 app.listen(config.port, config.host, () => {
   console.log(`bschat-server listening on http://${config.host}:${config.port}`);
@@ -26,6 +31,7 @@ app.listen(config.port, config.host, () => {
 
 async function shutdown(): Promise<void> {
   app.close();
+  local?.close();
   await backend.stop();
   store.close();
   process.exit(0);

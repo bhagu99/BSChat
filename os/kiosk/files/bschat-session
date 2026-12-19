@@ -1,0 +1,20 @@
+#!/bin/sh
+# Runs inside the chroot as root: device manager, seat manager, then the
+# compositor as the unprivileged user.
+# BSCHAT_RENDERER: pixman (software, default) or gles2 (GPU).
+set -u
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+mkdir -p /run/udev /run/user/1000 /tmp
+chown kiosk:kiosk /run/user/1000; chmod 700 /run/user/1000
+
+udevd --daemon
+udevadm trigger --action=add
+udevadm settle -t 15
+
+seatd -g seat &
+i=0; while [ ! -S /run/seatd.sock ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+
+export XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/kiosk
+export WLR_RENDERER="${BSCHAT_RENDERER:-pixman}" LIBSEAT_BACKEND=seatd
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
+exec su -s /bin/sh kiosk -c 'exec sway -c /etc/bschat-kiosk/sway.conf'

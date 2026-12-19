@@ -1,0 +1,57 @@
+#!/bin/sh
+# Shows BSChat on the phone's own screen. Runs on H3 Linux as root.
+#   kiosk start | stop | status | shot FILE.png
+# Expects the screen layer unpacked at $BSCHAT_HOME/kiosk/rootfs (see os/kiosk).
+# Nothing outside that folder is changed; "stop" unmounts everything again.
+set -u
+HOME_DIR="${BSCHAT_HOME:-/data/bschat}"
+ROOT="$HOME_DIR/kiosk/rootfs"
+PIDFILE=/run/bschat-kiosk.pid
+LOG="${BSCHAT_KIOSK_LOG:-/run/h3/bschat-kiosk.log}"
+
+mounted() { grep -q " $ROOT/$1 " /proc/mounts; }
+running() { [ -s "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; }
+
+case "${1:-}" in
+  start)
+    [ -x "$ROOT/usr/local/bin/bschat-session" ] || { echo "screen layer not installed at $ROOT" >&2; exit 1; }
+    running && { echo "already running"; exit 0; }
+    mounted proc || mount -t proc proc "$ROOT/proc"
+    mounted sys || mount -t sysfs sys "$ROOT/sys"
+    mounted dev || mount -o bind /dev "$ROOT/dev"
+    mkdir -p /dev/pts /dev/shm
+    mounted dev/pts || mount -t devpts devpts "$ROOT/dev/pts" 2>/dev/null || true
+    mounted dev/shm || mount -t tmpfs -o mode=1777 shm "$ROOT/dev/shm"
+    mounted run || mount -t tmpfs -o mode=755 run "$ROOT/run"
+    mounted tmp || mount -t tmpfs -o mode=1777 tmp "$ROOT/tmp"
+    mkdir -p "$(dirname "$LOG")"
+    BSCHAT_RENDERER="${BSCHAT_RENDERER:-pixman}" BSCHAT_BROWSER_GPU="${BSCHAT_BROWSER_GPU:-0}" \
+      setsid chroot "$ROOT" /usr/local/bin/bschat-session > "$LOG" 2>&1 &
+    echo $! > "$PIDFILE"
+    echo "started, log in $LOG"
+    ;;
+  stop)
+    if [ -s "$PIDFILE" ]; then
+      pid="$(cat "$PIDFILE")"
+      kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null
+      sleep 2
+      kill -KILL -- "-$pid" 2>/dev/null
+      rm -f "$PIDFILE"
+    fi
+    # Anything still running from inside the folder (device and seat managers).
+    for p in /proc/[0-9]*; do
+      [ "$(readlink "$p/root" 2>/dev/null)" = "$ROOT" ] && kill -KILL "${p#/proc/}" 2>/dev/null
+    done
+    sleep 1
+    for m in tmp run dev/shm dev/pts dev sys proc; do mounted "$m" && umount "$ROOT/$m"; done
+    echo "stopped"
+    ;;
+  status)
+    running && echo "running (pid $(cat "$PIDFILE"))" || echo "not running"
+    ;;
+  shot)
+    [ -n "${2:-}" ] || { echo "usage: kiosk shot FILE.png" >&2; exit 1; }
+    chroot "$ROOT" su -s /bin/sh kiosk -c 'XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 grim /tmp/shot.png' && cp "$ROOT/tmp/shot.png" "$2"
+    ;;
+  *) echo "usage: kiosk start|stop|status|shot FILE.png" >&2; exit 1 ;;
+esac

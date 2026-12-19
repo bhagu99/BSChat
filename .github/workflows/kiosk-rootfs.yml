@@ -1,0 +1,31 @@
+name: kiosk-rootfs
+# Builds the on-device screen layer (os/kiosk) as a tar for arm64.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["os/kiosk/**", ".github/workflows/kiosk-rootfs.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          docker pull alpine:3.25.1
+          docker inspect --format '{{index .RepoDigests 0}}' alpine:3.25.1 | tee base-image.txt
+          docker run --name kiosk -v "$PWD/os/kiosk:/src:ro" alpine:3.25.1 sh /src/build-rootfs.sh /src
+          docker export kiosk > bschat-kiosk-rootfs.tar
+          docker cp kiosk:/etc/bschat-kiosk/packages.txt packages.txt
+          sha256sum bschat-kiosk-rootfs.tar | tee bschat-kiosk-rootfs.tar.sha256
+          ls -l bschat-kiosk-rootfs.tar; wc -l packages.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bschat-kiosk-rootfs
+          path: |
+            bschat-kiosk-rootfs.tar
+            bschat-kiosk-rootfs.tar.sha256
+            packages.txt
+            base-image.txt
+          compression-level: 6
