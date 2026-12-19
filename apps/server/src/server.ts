@@ -6,6 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { BackendError, type Backend } from "./backend.ts";
 import type { Store, Message } from "./db.ts";
 import type { Registry } from "./registry.ts";
+import { route } from "./router.ts";
 import { systemInfo } from "./sysinfo.ts";
 
 export interface AppDeps {
@@ -15,6 +16,8 @@ export interface AppDeps {
   apiKey: string | null;
   webDir?: string | null;
   corsOrigin?: string | null;
+  /** Preferred model for general requests in "auto" mode. */
+  defaultModel?: string | null;
 }
 
 const MAX_BODY = 4 * 1024 * 1024;
@@ -131,7 +134,19 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     messages = parseMessages(body.messages);
   }
 
-  const base = await deps.backend.ensure(body.model);
+  // "auto": pick the model from the newest user message, by fixed rules.
+  let routeNote: string | null = null;
+  if (body.model === "auto") {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const r = route(lastUser?.content ?? "", deps.registry, deps.defaultModel ?? null);
+    if (!r) throw new HttpError(409, "no chat model is installed");
+    body.model = r.model;
+    routeNote = `${r.category}; ${r.reason}${r.fallback ? "; no model of that kind installed, using the general one" : ""}`;
+  }
+  const model = body.model as string;
+  const routeHeaders: Record<string, string> = { "x-bschat-model": model, ...(routeNote ? { "x-bschat-route": routeNote } : {}) };
+
+  const base = await deps.backend.ensure(model);
   if (newUserMessage) deps.store.addMessage(conversationId as string, "user", newUserMessage.content);
 
   // Stop generating when the client goes away (the Stop button).
@@ -152,17 +167,17 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     if (upstream.ok && conversationId) {
       try {
         const content = JSON.parse(text)?.choices?.[0]?.message?.content;
-        if (typeof content === "string" && content) deps.store.addMessage(conversationId as string, "assistant", content, body.model);
+        if (typeof content === "string" && content) deps.store.addMessage(conversationId as string, "assistant", content, model);
       } catch {
         /* upstream sent something unexpected; pass it through unchanged */
       }
     }
-    res.writeHead(upstream.status, { "content-type": upstream.headers.get("content-type") ?? "application/json" });
+    res.writeHead(upstream.status, { "content-type": upstream.headers.get("content-type") ?? "application/json", ...routeHeaders });
     res.end(text);
     return;
   }
 
-  res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no" });
+  res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache", connection: "keep-alive", "x-accel-buffering": "no", ...routeHeaders });
   const collector = new SseTextCollector();
   const decoder = new TextDecoder();
   try {
@@ -174,7 +189,7 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     /* aborted by the client or the model process died; keep what arrived */
   } finally {
     // A stopped answer is still saved, so the conversation shows what was read.
-    if (conversationId && collector.text) deps.store.addMessage(conversationId as string, "assistant", collector.text, body.model);
+    if (conversationId && collector.text) deps.store.addMessage(conversationId as string, "assistant", collector.text, model);
     res.end();
   }
 }
@@ -232,6 +247,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, deps: AppDeps):
   if (deps.corsOrigin && req.headers.origin === deps.corsOrigin) {
     res.setHeader("access-control-allow-origin", deps.corsOrigin);
     res.setHeader("vary", "origin");
+    res.setHeader("access-control-expose-headers", "x-bschat-model, x-bschat-route");
     if (method === "OPTIONS") {
       res.writeHead(204, { "access-control-allow-methods": "GET, POST, PATCH, DELETE", "access-control-allow-headers": "content-type, authorization", "access-control-max-age": "600" });
       res.end();
@@ -245,6 +261,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, deps: AppDeps):
 
   if (p === "/v1/models" && method === "GET") {
     const data = deps.registry.installedChatModels().map((m) => ({ id: m.id, object: "model", owned_by: "bschat", created: 0 }));
+    if (data.length) data.unshift({ id: "auto", object: "model", owned_by: "bschat", created: 0 });
     return send(res, 200, { object: "list", data });
   }
   if (p === "/v1/chat/completions" && method === "POST") return chatCompletions(req, res, deps);

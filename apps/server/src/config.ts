@@ -23,6 +23,8 @@ export interface Config {
   webDir: string | null;
   /** One extra origin allowed to call the API from a browser (development). */
   corsOrigin: string | null;
+  /** Model used for general requests in "auto" mode; null = first installed general model. */
+  defaultModel: string | null;
 }
 
 function int(name: string, fallback: number): number {
@@ -62,5 +64,6 @@ export function loadConfig(root: string): Config {
     overheadBytes: int("BSCHAT_OVERHEAD_MB", 512) * 1024 * 1024,
     webDir: process.env.BSCHAT_WEB_DIR ?? defaultWebDir(root),
     corsOrigin: process.env.BSCHAT_CORS_ORIGIN || null,
+    defaultModel: process.env.BSCHAT_DEFAULT_MODEL || null,
   };
 }

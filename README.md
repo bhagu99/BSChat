@@ -49,6 +49,7 @@ curl http://127.0.0.1:8787/v1/chat/completions -H 'content-type: application/jso
 | `BSCHAT_RESERVE_MB` | `1024` | RAM that must stay free after loading a model |
 | `BSCHAT_WEB_DIR` | `apps/web/out` if built | Folder of the built interface to serve |
 | `BSCHAT_CORS_ORIGIN` | unset | One extra browser origin allowed to call the API (development) |
+| `BSCHAT_DEFAULT_MODEL` | first installed general model | Model for general requests when the client asks for `auto` |
 | `BSCHAT_OVERHEAD_MB` | `512` | Added to a model's file size when its real peak memory is not yet measured |
 
 ### API
@@ -56,7 +57,7 @@ curl http://127.0.0.1:8787/v1/chat/completions -H 'content-type: application/jso
 | Route | Purpose |
 |---|---|
 | `GET /v1/models` | Installed chat models |
-| `POST /v1/chat/completions` | OpenAI-style chat, with `stream`. Add `conversation_id` and send only the new user message to continue a stored conversation |
+| `POST /v1/chat/completions` | OpenAI-style chat, with `stream`. Model `auto` picks by fixed rules and reports the choice in the `x-bschat-model` and `x-bschat-route` headers. Add `conversation_id` and send only the new user message to continue a stored conversation |
 | `GET /api/models` | The whole registry with installed and active flags |
 | `GET /api/system` | Memory, swap, hottest temperature, battery, active model |
 | `GET, POST /api/conversations`, `GET, PATCH, DELETE /api/conversations/:id` | History: list, search (`?q=`), create, rename, pin, delete |

@@ -16,7 +16,7 @@ fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 const registry = Registry.load(config.registryPath, config.modelsDir);
 const store = new Store(config.dbPath);
 const backend = new LlamaBackend(config, registry);
-const app = createApp({ registry, store, backend, apiKey: config.apiKey, webDir: config.webDir, corsOrigin: config.corsOrigin });
+const app = createApp({ registry, store, backend, apiKey: config.apiKey, webDir: config.webDir, corsOrigin: config.corsOrigin, defaultModel: config.defaultModel });
 
 app.listen(config.port, config.host, () => {
   console.log(`bschat-server listening on http://${config.host}:${config.port}`);

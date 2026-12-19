@@ -78,10 +78,12 @@ export interface ChatRequest {
   conversationId?: string;
   signal: AbortSignal;
   onText: (delta: string) => void;
+  /** Called once with the model that answers (relevant for "auto"). */
+  onModel?: (model: string, route: string | null) => void;
 }
 
 /** Streams one answer. Resolves when the stream ends or is aborted. */
-export async function streamChat({ model, messages, conversationId, signal, onText }: ChatRequest): Promise<void> {
+export async function streamChat({ model, messages, conversationId, signal, onText, onModel }: ChatRequest): Promise<void> {
   const res = await fetch(BASE + "/v1/chat/completions", {
     ...withKey(post({ model, messages, stream: true, ...(conversationId ? { conversation_id: conversationId } : {}) })),
     signal,
@@ -96,6 +98,8 @@ export async function streamChat({ model, messages, conversationId, signal, onTe
     }
     throw new Error(message);
   }
+  const answering = res.headers.get("x-bschat-model");
+  if (answering) onModel?.(answering, res.headers.get("x-bschat-route"));
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let pending = "";

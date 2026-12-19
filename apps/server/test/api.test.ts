@@ -44,6 +44,7 @@ async function setup(apiKey: string | null = null, webDir: string | null = null)
   const upstreamUrl = await listen(upstream);
   const store = new Store(":memory:");
   const registry = new Registry([{ id: "m1", name: "M1", category: "general", runtime: "llama.cpp", status: "pinned" }], "/nonexistent");
+  registry.isInstalled = () => true;
   let active: string | null = null;
   const backend: Backend = {
     async ensure(id) {
@@ -112,6 +113,19 @@ test("conversations can be renamed, pinned, searched and deleted", async () => {
   assert.equal((await fetch(`${t.url}/api/conversations/${a.id}`, { method: "DELETE" })).status, 204);
   assert.equal((await fetch(`${t.url}/api/conversations/${a.id}`)).status, 404);
   assert.equal(t.store.listMessages(a.id).length, 0, "messages go with their conversation");
+  t.close();
+});
+
+test("model auto routes by rule, reports the choice and stores the real model", async () => {
+  const t = await setup();
+  const conv = await (await fetch(`${t.url}/api/conversations`, json({}))).json();
+  const r = await fetch(`${t.url}/v1/chat/completions`, json({ model: "auto", conversation_id: conv.id, messages: [{ role: "user", content: "Solve the equation 2x = 4" }] }));
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("x-bschat-model"), "m1");
+  assert.match(r.headers.get("x-bschat-route") ?? "", /^math; .*using the general one$/);
+  await r.text();
+  assert.equal((t.seen[0] as { model: string }).model, "m1", "the model server never sees 'auto'");
+  assert.equal(t.store.listMessages(conv.id)[1].model, "m1");
   t.close();
 });
 

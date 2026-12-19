@@ -30,7 +30,7 @@ Legend: **done** (phone evidence), **written** (code and CI tests, not yet run o
 
 ## Phase 3: Multi-model intelligence
 
-Router (rules first, Qwen3 0.6B as a fallback classifier), coding, reasoning and vision models, model manager with verified downloads and checksums. **Open.** Each model is verified (architecture, runtime, licence, quantization, ARM64) before it leaves the `candidate` state in the registry.
+Router: **written** as fixed rules (`apps/server/src/router.ts`, model `auto`, coding / mathematics / reasoning / general); with only general models installed every request still lands on the general model, which the answer labels. A classifier model as fallback, the coding, reasoning and vision models, and the model manager with verified downloads are **open**. Each model is verified (architecture, runtime, licence, quantization, ARM64) before it leaves the `candidate` state in the registry.
 
 ## Phase 4: Advanced assistant
 

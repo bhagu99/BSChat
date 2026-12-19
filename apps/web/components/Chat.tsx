@@ -5,7 +5,7 @@ import { api, NeedsKeyError, setApiKey, streamChat, type Conversation, type Mess
 import Markdown, { CopyButton } from "./Markdown";
 import { IconClose, IconEdit, IconGhost, IconMenu, IconMoon, IconPin, IconPlus, IconRetry, IconSearch, IconSend, IconStop, IconSun, IconTrash } from "./Icons";
 
-type Shown = Pick<Message, "role" | "content" | "model"> & { id?: string };
+type Shown = Pick<Message, "role" | "content" | "model"> & { id?: string; route?: string | null };
 
 const iconButton = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-rail hover:text-ink disabled:opacity-40";
 
@@ -63,8 +63,7 @@ export default function Chat() {
         setModels(list);
         const usable = list.filter((m) => m.installed && m.runtime === "llama.cpp");
         const saved = localStorage.getItem("bschat-model");
-        const pick = usable.find((m) => m.id === saved) ?? usable.find((m) => m.active) ?? usable[0];
-        if (pick) setModelId(pick.id);
+        if (usable.length) setModelId(saved === "auto" || usable.some((m) => m.id === saved) ? saved! : "auto");
       })
       .catch((e: Error) => (e instanceof NeedsKeyError ? setNeedsKey(true) : setError(`Cannot reach the BSChat server: ${e.message}`)));
   }, [reload]);
@@ -125,7 +124,7 @@ export default function Chat() {
     setError(null);
     setStreaming(true);
     const user: Shown = { role: "user", content: text, model: null };
-    setMessages([...history, user, { role: "assistant", content: "", model: modelId }]);
+    setMessages([...history, user, { role: "assistant", content: "", model: modelId === "auto" ? null : modelId }]);
     const abort = new AbortController();
     abortRef.current = abort;
     let id = conversationId;
@@ -140,6 +139,8 @@ export default function Chat() {
         // A stored conversation keeps its history on the server.
         messages: temporary ? [...history, user].map(({ role, content }) => ({ role, content })) : [{ role: "user", content: text }],
         signal: abort.signal,
+        onModel: (answering, route) =>
+          setMessages((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], model: answering, route }]),
         onText: (delta) =>
           setMessages((prev) => {
             const last = prev[prev.length - 1];
@@ -318,6 +319,7 @@ export default function Chat() {
           <label className="sr-only" htmlFor="model">Model</label>
           <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 max-w-[45vw] rounded-md border border-line bg-panel px-2 text-sm">
             {installed.length === 0 && <option value="">No model installed</option>}
+            {installed.length > 0 && <option value="auto">Auto</option>}
             {installed.map((m) => (
               <option key={m.id} value={m.id}>{m.name}{m.active ? " (loaded)" : ""}</option>
             ))}
@@ -358,7 +360,7 @@ export default function Chat() {
                     <div className="flex items-center gap-1 text-xs text-muted">
                       <CopyButton text={m.content} label="Copy answer" />
                       {i === messages.length - 1 && <button className={`${iconButton} h-8 w-8`} aria-label="Regenerate answer" title="Regenerate" onClick={regenerate}><IconRetry /></button>}
-                      {m.model && <span className="ml-1 font-mono">{m.model}</span>}
+                      {m.model && <span className="ml-1 font-mono" title={m.route ?? undefined}>{m.model}{m.route ? ` · ${m.route.split(";")[0]}` : ""}</span>}
                     </div>
                   )}
                 </div>
