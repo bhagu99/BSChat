@@ -74,7 +74,7 @@ diff -u a/keymap.bschat.h b/keymap.bschat.h
          key <KPMU>               {\
 diff -u a/layout.bschat.h b/layout.bschat.h
 --- a/layout.bschat.h	2026-12-19 18:26:06.521603300 +0530
-+++ b/layout.bschat.h	2026-12-19 22:52:34.082245400 +0530
++++ b/layout.bschat.h	2026-12-19 23:02:21.050264400 +0530
 @@ -22,6 +22,7 @@
  	Greek,
  	Georgian,
@@ -228,7 +228,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {"", "Tab", 3.0, Code, KEY_SPACE},
 -  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
 -  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
-+  {"?123", "?123", 1.25, NextLayer, .scheme = 1},
++  {"123", "123", 1.25, NextLayer, .scheme = 1},
 +  {"हि", "हि", 1.0, Layout, 0, &layouts[Devanagari], .scheme = 1},
 +  {",", "<", 0.75, Code, KEY_COMMA, &layouts[ComposeBracket]},
 +  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
