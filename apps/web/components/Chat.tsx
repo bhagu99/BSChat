@@ -32,6 +32,7 @@ export default function Chat() {
   const [editText, setEditText] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
+  const [thinking, setThinking] = useState(false);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
   const [sidebar, setSidebar] = useState(false);
   const [needsKey, setNeedsKey] = useState(false);
@@ -137,6 +138,7 @@ export default function Chat() {
       }
       await streamChat({
         model: modelId,
+        thinking,
         conversationId: temporary ? undefined : id!,
         // A stored conversation keeps its history on the server.
         messages: temporary ? [...history, user].map(({ role, content }) => ({ role, content })) : [{ role: "user", content: text }],
@@ -396,6 +398,7 @@ export default function Chat() {
               aria-label="Message"
               className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none focus-visible:outline-none placeholder:text-muted [field-sizing:content]"
             />
+            <button type="button" aria-pressed={thinking} title="Think before answering: better on hard questions, much slower" onClick={() => setThinking((v) => !v)} className={`h-10 shrink-0 rounded-xl border px-2.5 text-sm ${thinking ? "border-accent bg-accent text-accent-ink" : "border-line text-muted"}`}>Think</button>
             {streaming ? (
               <button type="button" aria-label="Stop generating" className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink text-bg" onClick={() => abortRef.current?.abort()}><IconStop /></button>
             ) : (

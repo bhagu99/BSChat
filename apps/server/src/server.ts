@@ -155,6 +155,12 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     if (!res.writableEnded) abort.abort();
   });
 
+  // "thinking" is a BSChat field: models that can reason before answering
+  // (Qwen3) do so only when asked, because on a phone it multiplies the wait.
+  const thinking = body.thinking === true;
+  delete body.thinking;
+  if (body.chat_template_kwargs === undefined) body.chat_template_kwargs = { enable_thinking: thinking };
+
   const upstream = await fetch(`${base}/v1/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json" },

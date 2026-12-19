@@ -83,6 +83,8 @@ export interface ChatRequest {
   model: string;
   messages: { role: string; content: string }[];
   conversationId?: string;
+  /** Let the model reason before answering: better on hard questions, much slower. */
+  thinking?: boolean;
   signal: AbortSignal;
   onText: (delta: string) => void;
   /** Called once with the model that answers (relevant for "auto"). */
@@ -90,9 +92,9 @@ export interface ChatRequest {
 }
 
 /** Streams one answer. Resolves when the stream ends or is aborted. */
-export async function streamChat({ model, messages, conversationId, signal, onText, onModel }: ChatRequest): Promise<void> {
+export async function streamChat({ model, messages, conversationId, thinking, signal, onText, onModel }: ChatRequest): Promise<void> {
   const res = await fetch(BASE + "/v1/chat/completions", {
-    ...withKey(post({ model, messages, stream: true, ...(conversationId ? { conversation_id: conversationId } : {}) })),
+    ...withKey(post({ model, messages, stream: true, thinking: thinking === true, ...(conversationId ? { conversation_id: conversationId } : {}) })),
     signal,
   });
   if (res.status === 401) throw new NeedsKeyError();

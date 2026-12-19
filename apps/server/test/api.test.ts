@@ -181,3 +181,21 @@ test("with an API key set, every route but /healthz needs it", async () => {
   assert.equal((await fetch(`${t.url}/v1/models`, { headers: { authorization: "Bearer secret-key" } })).status, 200);
   t.close();
 });
+
+test("reasoning before the answer is off unless the request asks for it", async () => {
+  const t = await setup();
+  try {
+    const ask = (extra: object) =>
+      fetch(`${t.url}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "m1", messages: [{ role: "user", content: "hi" }], ...extra }) });
+    await ask({});
+    await ask({ thinking: true });
+    await ask({ chat_template_kwargs: { enable_thinking: true, other: 1 } });
+    const seen = t.seen as Record<string, unknown>[];
+    assert.deepEqual(seen[0].chat_template_kwargs, { enable_thinking: false });
+    assert.deepEqual(seen[1].chat_template_kwargs, { enable_thinking: true });
+    assert.deepEqual(seen[2].chat_template_kwargs, { enable_thinking: true, other: 1 }, "a caller's own setting is left alone");
+    assert.ok(seen.every((b) => !("thinking" in b)), "the BSChat field is not passed on");
+  } finally {
+    t.close();
+  }
+});
