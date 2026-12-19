@@ -199,3 +199,19 @@ test("reasoning before the answer is off unless the request asks for it", async 
     t.close();
   }
 });
+
+test("chat requests are answered one at a time", async () => {
+  const t = await setup();
+  try {
+    const ask = () => fetch(`${t.url}/v1/chat/completions`, json({ model: "m1", stream: true, messages: [{ role: "user", content: "hi" }] })).then((r) => r.text());
+    const answers = await Promise.all([ask(), ask(), ask()]);
+    assert.equal(answers.length, 3);
+    for (const a of answers) assert.match(a, /\[DONE\]/);
+    // A request that fails must still pass the turn on.
+    const bad = await fetch(`${t.url}/v1/chat/completions`, json({ model: "nope", messages: [{ role: "user", content: "hi" }] }));
+    assert.equal(bad.status, 404);
+    assert.match(await ask(), /\[DONE\]/);
+  } finally {
+    t.close();
+  }
+});

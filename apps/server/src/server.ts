@@ -73,6 +73,17 @@ function authorized(req: IncomingMessage, apiKey: string | null): boolean {
   return given.length === want.length && timingSafeEqual(given, want);
 }
 
+const turns = new WeakMap<object, Promise<void>>();
+
+/** Resolves when every earlier chat request on this backend has finished; call the result to pass the turn on. */
+function takeTurn(backend: object): Promise<() => void> {
+  const earlier = turns.get(backend) ?? Promise.resolve();
+  let release!: () => void;
+  const mine = new Promise<void>((resolve) => (release = resolve));
+  turns.set(backend, earlier.then(() => mine));
+  return earlier.then(() => release);
+}
+
 interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -148,6 +159,10 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
   const model = body.model as string;
   const routeHeaders: Record<string, string> = { "x-bschat-model": model, ...(routeNote ? { "x-bschat-route": routeNote } : {}) };
 
+  // One answer at a time: a second request waits its turn instead of switching
+  // the model under the answer that is being written.
+  const release = await takeTurn(deps.backend);
+  try {
   const base = await deps.backend.ensure(model);
   if (newUserMessage) deps.store.addMessage(conversationId as string, "user", newUserMessage.content);
 
@@ -199,6 +214,9 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     // A stopped answer is still saved, so the conversation shows what was read.
     if (conversationId && collector.text) deps.store.addMessage(conversationId as string, "assistant", collector.text, model);
     res.end();
+  }
+  } finally {
+    release();
   }
 }
 
