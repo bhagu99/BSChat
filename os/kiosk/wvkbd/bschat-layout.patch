@@ -74,8 +74,33 @@ diff -u a/keymap.bschat.h b/keymap.bschat.h
          key <KPMU>               {\
 diff -u a/layout.bschat.h b/layout.bschat.h
 --- a/layout.bschat.h	2026-12-19 18:26:06.521603300 +0530
-+++ b/layout.bschat.h	2026-12-19 21:55:42.690393600 +0530
-@@ -319,59 +319,62 @@
++++ b/layout.bschat.h	2026-12-19 22:52:34.082245400 +0530
+@@ -22,6 +22,7 @@
+ 	Greek,
+ 	Georgian,
+ 	Hebrew,
++	Devanagari,
+ 	Emoji,
+ 	Nav,
+ 	Landscape,
+@@ -81,7 +82,7 @@
+   keys_compose_cyr_i[], keys_compose_cyr_j[], keys_compose_cyr_e[],
+   keys_compose_cyr_u[], keys_compose_cyr_l[], keys_compose_cyr_n[],
+   keys_compose_cyr_tse[], keys_compose_cyr_che[], keys_compose_cyr_g[],
+-  keys_compose_cyr_k[], keys_dialer[], keys_index[];
++  keys_compose_cyr_k[], keys_dialer[], keys_index[], keys_devanagari[];
+ 
+ static struct layout layouts[NumLayouts] = {
+   [Full] = {keys_full, "latin", "full", true}, // second parameter is the keymap name
+@@ -98,6 +99,7 @@
+   [Greek] = {keys_greek, "greek", "greek", true},
+   [Georgian] = {keys_georgian, "georgian", "georgian", true},
+   [Hebrew] = {keys_hebrew, "hebrew", "hebrew", true},
++  [Devanagari] = {keys_devanagari, "latin", "devanagari", true},
+   [Emoji] = {keys_emoji, "latin", "emoji", false},
+   [Nav] = {keys_nav, "latin", "nav", false},
+   [Landscape] = {keys_landscape, "latin", "landscape", true},
+@@ -319,59 +321,62 @@
  };
  
  static struct key keys_special[] = {
@@ -191,7 +216,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
  
    /* end of layout */
    {"", "", 0.0, Last},
-@@ -466,14 +469,13 @@
+@@ -466,14 +471,74 @@
    {"⌫", "⌫", 1.5, Code, KEY_BACKSPACE, .scheme = 1},
    {"", "", 0.0, EndRow},
  
@@ -203,12 +228,73 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {"", "Tab", 3.0, Code, KEY_SPACE},
 -  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
 -  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
-+  {"?123", "?123", 1.5, NextLayer, .scheme = 1},
-+  {",", "<", 1.0, Code, KEY_COMMA, &layouts[ComposeBracket]},
++  {"?123", "?123", 1.25, NextLayer, .scheme = 1},
++  {"हि", "हि", 1.0, Layout, 0, &layouts[Devanagari], .scheme = 1},
++  {",", "<", 0.75, Code, KEY_COMMA, &layouts[ComposeBracket]},
 +  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
-+  {"", "", 2.5, Code, KEY_SPACE},
-+  {".", ">", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
++  {"", "", 2.25, Code, KEY_SPACE},
++  {".", ">", 0.75, Code, KEY_DOT, &layouts[ComposePunctuation]},
 +  {"?", "?", 1.0, Code, KEY_SLASH, 0, Shift},
++  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
++
++  /* end of layout */
++  {"", "", 0.0, Last},
++};
++
++static struct key keys_devanagari[] = {
++  /* BSChat: Hindi (Devanagari). Each key sends a Unicode character; Shift gives
++   * the second one (aspirated consonant, or the independent vowel of a sign). */
++  {"ा", "आ", 1.0, Copy, 0x093e, 0, 0x0906},
++  {"ि", "इ", 1.0, Copy, 0x093f, 0, 0x0907},
++  {"ी", "ई", 1.0, Copy, 0x0940, 0, 0x0908},
++  {"ु", "उ", 1.0, Copy, 0x0941, 0, 0x0909},
++  {"ू", "ऊ", 1.0, Copy, 0x0942, 0, 0x090a},
++  {"े", "ए", 1.0, Copy, 0x0947, 0, 0x090f},
++  {"ै", "ऐ", 1.0, Copy, 0x0948, 0, 0x0910},
++  {"ो", "ओ", 1.0, Copy, 0x094b, 0, 0x0913},
++  {"ौ", "औ", 1.0, Copy, 0x094c, 0, 0x0914},
++  {"्", "अ", 1.0, Copy, 0x094d, 0, 0x0905},
++  {"", "", 0.0, EndRow},
++
++  {"क", "ख", 1.0, Copy, 0x0915, 0, 0x0916},
++  {"ग", "घ", 1.0, Copy, 0x0917, 0, 0x0918},
++  {"च", "छ", 1.0, Copy, 0x091a, 0, 0x091b},
++  {"ज", "झ", 1.0, Copy, 0x091c, 0, 0x091d},
++  {"ट", "ठ", 1.0, Copy, 0x091f, 0, 0x0920},
++  {"ड", "ढ", 1.0, Copy, 0x0921, 0, 0x0922},
++  {"त", "थ", 1.0, Copy, 0x0924, 0, 0x0925},
++  {"द", "ध", 1.0, Copy, 0x0926, 0, 0x0927},
++  {"प", "फ", 1.0, Copy, 0x092a, 0, 0x092b},
++  {"ब", "भ", 1.0, Copy, 0x092c, 0, 0x092d},
++  {"", "", 0.0, EndRow},
++
++  {"म", "ण", 1.0, Copy, 0x092e, 0, 0x0923},
++  {"न", "ङ", 1.0, Copy, 0x0928, 0, 0x0919},
++  {"य", "ञ", 1.0, Copy, 0x092f, 0, 0x091e},
++  {"र", "ऋ", 1.0, Copy, 0x0930, 0, 0x090b},
++  {"ल", "ळ", 1.0, Copy, 0x0932, 0, 0x0933},
++  {"व", "ृ", 1.0, Copy, 0x0935, 0, 0x0943},
++  {"स", "श", 1.0, Copy, 0x0938, 0, 0x0936},
++  {"ह", "ष", 1.0, Copy, 0x0939, 0, 0x0937},
++  {"ं", "ँ", 1.0, Copy, 0x0902, 0, 0x0901},
++  {"़", "ः", 1.0, Copy, 0x093c, 0, 0x0903},
++  {"", "", 0.0, EndRow},
++
++  {"⇧", "⇫", 1.5, Mod, Shift, .scheme = 1},
++  {"।", "॥", 1.0, Copy, 0x0964, 0, 0x0965},
++  {"ॉ", "ऑ", 1.0, Copy, 0x0949, 0, 0x0911},
++  {"ॐ", "₹", 1.0, Copy, 0x0950, 0, 0x20b9},
++  {"?", "!", 1.0, Copy, 0x003f, 0, 0x0021},
++  {"-", ":", 1.0, Copy, 0x002d, 0, 0x003a},
++  {"\"", "'", 1.0, Copy, 0x0022, 0, 0x0027},
++  {",", ";", 1.0, Copy, 0x002c, 0, 0x003b},
++  {"⌫", "⌫", 1.5, Code, KEY_BACKSPACE, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"ABC", "ABC", 1.5, Layout, 0, &layouts[Simple], .scheme = 1},
++  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
++  {"", "", 4.5, Code, KEY_SPACE},
++  {".", ".", 1.0, Copy, 0x002e, 0, 0x002e},
 +  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
  
    /* end of layout */

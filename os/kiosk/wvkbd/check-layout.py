@@ -34,5 +34,10 @@ for arr in ['keys_simple','keys_special']:
             if g2!=e2: extra=f'  [with shift: types {g2!r}, key shows {e2!r}]'
         n+=1
         if not ok or extra: bad+= (not ok); print(('OK  ' if ok else 'BAD ')+f'{arr[5:]:8} key {exp!r:6} sends {key}{"+"+mod if mod else ""} -> types {got!r}{extra}')
+body=lay[lay.index('static struct key keys_devanagari[] = {'):]; body=body[:body.index('\n};')]
+for m in re.finditer(r'\{"((?:[^"\\]|\\.)*)", "((?:[^"\\]|\\.)*)", [\d.]+, Copy, 0x([0-9a-f]+), 0, 0x([0-9a-f]+)\}',body):
+    l1,l2=[x.replace('\\"','"').replace('\\\\','\\') for x in (m.group(1),m.group(2))]
+    n+=1
+    if l1!=chr(int(m.group(3),16)) or l2!=chr(int(m.group(4),16)): bad+=1; print('BAD devanagari',l1,l2,m.group(3),m.group(4))
 print(n,'keys checked,',bad,'wrong')
 sys.exit(1 if bad else 0)

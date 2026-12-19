@@ -12,7 +12,7 @@ apk add --no-cache \
   mesa-dri-gallium mesa-egl mesa-gles mesa-gbm \
   wvkbd grim wtype \
   chromium \
-  font-dejavu font-noto font-noto-emoji \
+  font-dejavu font-noto font-noto-all font-noto-cjk font-noto-emoji \
   xkeyboard-config dbus
 
 # Phone-style keyboard layout: wvkbd built from source with our layout patch
