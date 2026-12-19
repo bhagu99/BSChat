@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { api, NeedsKeyError, setApiKey, streamChat, type Conversation, type Message, type ModelInfo } from "@/lib/api";
 import Markdown, { CopyButton } from "./Markdown";
+import Battery from "./Battery";
 import { IconClose, IconEdit, IconGhost, IconMenu, IconMoon, IconPin, IconPlus, IconRetry, IconSearch, IconSend, IconStop, IconSun, IconTrash } from "./Icons";
 
 type Shown = Pick<Message, "role" | "content" | "model"> & { id?: string; route?: string | null };
@@ -31,6 +32,7 @@ export default function Chat() {
   const [editText, setEditText] = useState("");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
+  const [deleting, setDeleting] = useState<Conversation | null>(null);
   const [sidebar, setSidebar] = useState(false);
   const [needsKey, setNeedsKey] = useState(false);
   const [keyText, setKeyText] = useState("");
@@ -213,7 +215,7 @@ export default function Chat() {
   }
 
   async function remove(c: Conversation) {
-    if (!window.confirm(`Delete "${c.title}"? This cannot be undone.`)) return;
+    setDeleting(null);
     try {
       await api.remove(c.id);
       if (c.id === currentId) newChat(false);
@@ -301,7 +303,7 @@ export default function Chat() {
                     <span className="flex opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                       <button className={`${iconButton} h-8 w-8`} aria-label={c.pinned ? "Unpin chat" : "Pin chat"} onClick={() => togglePin(c)}><IconPin filled={c.pinned} /></button>
                       <button className={`${iconButton} h-8 w-8`} aria-label="Rename chat" onClick={() => { setRenaming(c.id); setRenameText(c.title); }}><IconEdit /></button>
-                      <button className={`${iconButton} h-8 w-8 hover:text-danger`} aria-label="Delete chat" onClick={() => remove(c)}><IconTrash /></button>
+                      <button className={`${iconButton} h-8 w-8 hover:text-danger`} aria-label="Delete chat" onClick={() => setDeleting(c)}><IconTrash /></button>
                     </span>
                   </>
                 )}
@@ -317,13 +319,14 @@ export default function Chat() {
           <button className={`${iconButton} md:hidden`} aria-label="Open menu" onClick={() => setSidebar(true)}><IconMenu /></button>
           <h1 className="min-w-0 flex-1 truncate px-1 text-base font-medium">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
           <label className="sr-only" htmlFor="model">Model</label>
-          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 max-w-[45vw] rounded-md border border-line bg-panel px-2 text-sm">
+          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 max-w-[30vw] rounded-md border border-line bg-panel px-2 text-sm">
             {installed.length === 0 && <option value="">No model installed</option>}
             {installed.length > 0 && <option value="auto">Auto</option>}
             {installed.map((m) => (
               <option key={m.id} value={m.id}>{m.name}{m.active ? " (loaded)" : ""}</option>
             ))}
           </select>
+          <Battery />
           <button className={iconButton} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
         </header>
 
@@ -401,6 +404,20 @@ export default function Chat() {
           </div>
         </form>
       </main>
+
+      {deleting && (
+        // Drawn inside the page: a browser dialog opens as its own window, which does not fit a phone screen.
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleting(null)}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="delete-title" className="w-full max-w-sm rounded-2xl border border-line bg-panel p-4 shadow-lg" onClick={(e) => e.stopPropagation()}>
+            <h2 id="delete-title" className="text-base font-medium">Delete this chat?</h2>
+            <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">&ldquo;{deleting.title}&rdquo; will be removed. This cannot be undone.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button autoFocus className="h-10 rounded-md px-4 text-sm hover:bg-rail" onClick={() => setDeleting(null)}>Cancel</button>
+              <button className="h-10 rounded-md bg-danger px-4 text-sm font-medium text-white" onClick={() => remove(deleting)}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

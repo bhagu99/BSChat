@@ -16,3 +16,12 @@ export const IconSun = () => <svg {...base}><circle cx="10" cy="10" r="3.2" /><p
 export const IconMoon = () => <svg {...base}><path d="M16 11.5A6.5 6.5 0 0 1 8.5 4a6.5 6.5 0 1 0 7.5 7.5z" /></svg>;
 export const IconGhost = () => <svg {...base}><path d="M5 17V9a5 5 0 0 1 10 0v8l-2.5-2-2.5 2-2.500-2z" /><path d="M8 9.5h.01M12 9.5h.01" /></svg>;
 export const IconSearch = () => <svg {...base}><circle cx="9" cy="9" r="5" /><path d="M13 13l4 4" /></svg>;
+/** Battery outline filled to `level` (0-100), with a bolt when `bolt` is set. */
+export const IconBattery = ({ level, bolt = false }: { level: number; bolt?: boolean }) => (
+  <svg width={26} height={20} viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <rect x="1.5" y="5" width="20" height="10" rx="2.5" />
+    <path d="M24 8.5v3" />
+    <rect x="3.5" y="7" width={Math.max(1, (16 * Math.min(100, Math.max(0, level))) / 100)} height="6" rx="1" fill="currentColor" stroke="none" opacity={bolt ? 0.35 : 1} />
+    {bolt && <path d="M12.5 5.5l-3 5h4l-3 5" strokeWidth={1.8} />}
+  </svg>
+);

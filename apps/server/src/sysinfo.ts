@@ -29,6 +29,8 @@ export interface SystemInfo {
   max_temp_zone: string | null;
   battery_percent: number | null;
   battery_status: string | null;
+  /** True when a charger or USB host is connected, whatever the battery is doing. */
+  external_power: boolean | null;
 }
 
 export function systemInfo(root = "/"): SystemInfo {
@@ -54,14 +56,19 @@ export function systemInfo(root = "/"): SystemInfo {
   }
   let batteryPercent: number | null = null;
   let batteryStatus: string | null = null;
+  let externalPower: boolean | null = null;
   const ps = path.join(root, "sys/class/power_supply");
   try {
     for (const s of fs.readdirSync(ps)) {
-      if (read(path.join(ps, s, "type")) !== "Battery") continue;
+      if (read(path.join(ps, s, "type")) !== "Battery") {
+        const online = read(path.join(ps, s, "online"));
+        if (online !== null) externalPower = externalPower === true || online === "1";
+        continue;
+      }
+      if (batteryStatus !== null) continue;
       const cap = Number(read(path.join(ps, s, "capacity")));
       if (Number.isFinite(cap)) batteryPercent = cap;
       batteryStatus = read(path.join(ps, s, "status"));
-      break;
     }
   } catch {
     /* no power supplies here */
@@ -75,5 +82,6 @@ export function systemInfo(root = "/"): SystemInfo {
     max_temp_zone: maxZone,
     battery_percent: batteryPercent,
     battery_status: batteryStatus,
+    external_power: externalPower,
   };
 }

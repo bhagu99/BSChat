@@ -62,7 +62,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = (body: unknown, method = "POST"): RequestInit => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
+export interface SystemInfo {
+  battery_percent: number | null;
+  battery_status: string | null;
+  external_power: boolean | null;
+}
+
 export const api = {
+  system: () => request<SystemInfo>("/api/system"),
   models: () => request<{ models: ModelInfo[] }>("/api/models").then((r) => r.models),
   conversations: (q?: string) => request<{ conversations: Conversation[] }>(`/api/conversations${q ? `?q=${encodeURIComponent(q)}` : ""}`).then((r) => r.conversations),
   conversation: (id: string) => request<Conversation & { messages: Message[] }>(`/api/conversations/${id}`),
