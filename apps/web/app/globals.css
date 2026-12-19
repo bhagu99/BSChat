@@ -90,3 +90,7 @@ textarea:focus-visible, input.frameless:focus-visible { outline: none; }
   .cursor::after { content: "▍"; margin-left: 2px; animation: blink 1s steps(2) infinite; color: var(--accent); }
   @keyframes blink { 50% { opacity: 0; } }
 }
+
+/* Thin, quiet scrollbars: on a phone the content is dragged, not the bar. */
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+@media (pointer: coarse) { * { scrollbar-width: none; } }

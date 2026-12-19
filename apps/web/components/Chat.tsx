@@ -363,7 +363,7 @@ export default function Chat() {
           </select>
           <Battery />
           <button className={`${iconButton} md:hidden`} aria-label="New chat" onClick={() => newChat(false)}><IconPlus /></button>
-          <button className={`${iconButton} hidden md:inline-flex`} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
+          <button className={`${iconButton} max-md:hidden`} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
         </header>
 
         <div className="flex-1 overflow-y-auto">
@@ -372,9 +372,9 @@ export default function Chat() {
               <div className="py-10 text-center">
                 <p className="text-2xl font-semibold">What can I help with?</p>
                 <p className="mt-2 text-sm text-muted">{temporary ? "This chat is not saved and is forgotten when you leave it." : "Answers are generated on this device and may take a moment to start."}</p>
-                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <div className="-mx-3 mt-6 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:flex-wrap md:justify-center md:px-0">
                   {SUGGESTIONS.map((text) => (
-                    <button key={text} type="button" className="rounded-full border border-line bg-panel px-3.5 py-2 text-sm hover:border-accent" onClick={() => { setDraft(text); inputRef.current?.focus(); }}>{text}</button>
+                    <button key={text} type="button" className="shrink-0 whitespace-nowrap rounded-full border border-line bg-panel px-3.5 py-2 text-sm hover:border-accent" onClick={() => { setDraft(text); inputRef.current?.focus(); }}>{text}</button>
                   ))}
                 </div>
               </div>
