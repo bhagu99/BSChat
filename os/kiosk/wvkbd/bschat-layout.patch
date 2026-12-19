@@ -58,8 +58,8 @@ diff -u a/config.bschat.h b/config.bschat.h
  
 diff -u a/layout.bschat.h b/layout.bschat.h
 --- a/layout.bschat.h	2026-12-19 18:26:06.521603300 +0530
-+++ b/layout.bschat.h	2026-12-19 18:26:07.787749700 +0530
-@@ -319,59 +319,61 @@
++++ b/layout.bschat.h	2026-12-19 21:54:39.386017000 +0530
+@@ -319,59 +319,63 @@
  };
  
  static struct key keys_special[] = {
@@ -116,13 +116,15 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {"", "Tab", 4.0, Code, KEY_SPACE},
 -  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
 -  {"Enter", "Enter", 2.0, Code, KEY_ENTER, .scheme = 1},
-+  /* BSChat: phone-style symbols page */
++  /* BSChat: phone-style symbols page. Key codes follow wvkbd's own "latin"
++   * keymap, which differs from a US keyboard: ? is Shift+period, > is
++   * Shift+slash, < is AltGr+comma. */
 +  {"~", "~", 0.909, Code, KEY_GRAVE, 0, Shift},
 +  {"`", "`", 0.909, Code, KEY_GRAVE},
 +  {"\\", "\\", 0.909, Code, KEY_BACKSLASH},
 +  {"|", "|", 0.909, Code, KEY_BACKSLASH, 0, Shift},
-+  {"<", "<", 0.909, Code, KEY_COMMA, 0, Shift},
-+  {">", ">", 0.909, Code, KEY_DOT, 0, Shift},
++  {"<", "<", 0.909, Code, KEY_COMMA, 0, AltGr},
++  {">", ">", 0.909, Code, KEY_SLASH, 0, Shift},
 +  {"^", "^", 0.909, Code, KEY_6, 0, Shift},
 +  {"{", "{", 0.909, Code, KEY_LEFTBRACE, 0, Shift},
 +  {"}", "}", 0.909, Code, KEY_RIGHTBRACE, 0, Shift},
@@ -160,7 +162,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 +  {":", ":", 1.0, Code, KEY_SEMICOLON, 0, Shift},
 +  {";", ";", 1.0, Code, KEY_SEMICOLON},
 +  {"!", "!", 1.0, Code, KEY_1, 0, Shift},
-+  {"?", "?", 1.0, Code, KEY_SLASH, 0, Shift},
++  {"?", "?", 1.0, Code, KEY_DOT, 0, Shift},
 +  {"=", "=", 1.0, Code, KEY_EQUAL},
 +  {"⌫", "⌫", 2.0, Code, KEY_BACKSPACE, .scheme = 1},
 +  {"", "", 0.0, EndRow},
@@ -174,7 +176,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
  
    /* end of layout */
    {"", "", 0.0, Last},
-@@ -466,14 +468,12 @@
+@@ -466,14 +470,13 @@
    {"⌫", "⌫", 1.5, Code, KEY_BACKSPACE, .scheme = 1},
    {"", "", 0.0, EndRow},
  
@@ -184,12 +186,14 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {"-", "_", 0.75, Code, KEY_MINUS, &layouts[ComposeMath]},
 -  {",", "'", 0.75, Code, KEY_COMMA, &layouts[ComposeBracket]},
 -  {"", "Tab", 3.0, Code, KEY_SPACE},
+-  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
+-  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
 +  {"?123", "?123", 1.5, NextLayer, .scheme = 1},
 +  {",", "'", 1.0, Code, KEY_COMMA, &layouts[ComposeBracket]},
 +  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
-+  {"", "", 3.5, Code, KEY_SPACE},
-   {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
--  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
++  {"", "", 2.5, Code, KEY_SPACE},
++  {".", ".", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
++  {"?", "?", 1.0, Code, KEY_DOT, 0, Shift},
 +  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
  
    /* end of layout */
