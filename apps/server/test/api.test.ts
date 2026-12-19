@@ -215,3 +215,25 @@ test("chat requests are answered one at a time", async () => {
     t.close();
   }
 });
+
+test("a message in Hindi or Gujarati makes the model answer in that language", async () => {
+  const t = await setup();
+  try {
+    const ask = (messages: object[]) =>
+      fetch(`${t.url}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "m1", messages }) });
+    await ask([{ role: "user", content: "shopping kaise kare" }]);
+    await ask([{ role: "user", content: "How do I shop online?" }]);
+    await ask([{ role: "user", content: "shopping kaise kare" }, { role: "assistant", content: "…" }, { role: "user", content: "ok" }]);
+    await ask([{ role: "system", content: "Answer in French." }, { role: "user", content: "shopping kaise kare" }]);
+    await ask([{ role: "user", content: "ઓનલાઇન ખરીદી કેવી રીતે કરવી?" }]);
+    const seen = (t.seen as { messages: { role: string; content: string }[] }[]).map((b) => b.messages[0]);
+    assert.equal(seen[0].role, "system");
+    assert.match(seen[0].content, /Reply only in Hindi, written in Devanagari script/);
+    assert.equal(seen[1].role, "user", "English is left alone");
+    assert.match(seen[2].content, /Hindi/, "a short follow-up keeps the language of the conversation");
+    assert.equal(seen[3].content, "Answer in French.", "a caller's own system message is left alone");
+    assert.match(seen[4].content, /Reply only in Gujarati, written in Gujarati script/);
+  } finally {
+    t.close();
+  }
+});

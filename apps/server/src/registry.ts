@@ -21,6 +21,8 @@ export interface Model {
   experimental?: boolean;
   /** Set on models seen to answer well in languages other than English; lower is preferred. */
   multilingual?: number;
+  /** Preference order for languages the small models get wrong (measured: Gujarati typed in Latin letters). */
+  multilingual_wide?: number;
   /** Peak resident memory seen on the phone, when measured. */
   measured_peak_rss_bytes?: number;
 }

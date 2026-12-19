@@ -144,3 +144,27 @@ The hottest sensor read 78 to 95 °C at the end of each answer.
 | Qwen3 8B | none | none | **no output in this run** (sensor at 94.9 °C; cause not established) |
 
 During the run there was never more than one model process.
+
+## Replies in Hindi and Gujarati (2026-12-19, OnePlus 6T, CPU, Q4_K_M)
+
+Physical-device reading, one run each, 60 to 70 new tokens, phone also drawing
+the screen; the guard paused the larger models several times for heat, so the
+times include those pauses. Each request carried the system instruction from
+`apps/server/src/language.ts`.
+
+| Input | Model | Time | Result |
+|---|---|---|---|
+| "shopping kaise kare" | Gemma 3 1B | 15-17 s | Correct Hindi in Devanagari |
+| "shopping kaise kare" | Llama 3.2 3B | 52 s | Correct Hindi |
+| "shopping kaise kare" | Qwen3 4B | 67 s | Correct Hindi |
+| Gujarati in Latin letters | Gemma 3 1B | 8 s | Wrong: answered in Telugu |
+| Gujarati in Latin letters | Llama 3.2 3B | 43 s | Gujarati, on topic |
+| Gujarati in Latin letters | Gemma 3 4B | 36-45 s | Gujarati script, but asked the user what they wanted instead of answering |
+| Gujarati in Latin letters | Qwen3 4B | 57 s | Gujarati script, misread the question |
+| Gujarati in Gujarati script | Gemma 3 1B | 14 s | Gujarati, on topic |
+| Gujarati in Gujarati script | Gemma 3 4B | 51-53 s | Correct Gujarati steps |
+
+Auto mode, checked on the phone after the change: Hindi (either script) goes
+to Gemma 3 1B, Gujarati (either script) to Gemma 3 4B, English stays on
+Qwen3 1.7B. Not tested: any language other than Hindi and Gujarati, and the
+quality of longer answers. Nobody fluent has reviewed the answers.

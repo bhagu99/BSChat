@@ -44,7 +44,8 @@
       "sha256": "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
       "license": "Apache-2.0",
       "status": "measured",
-      "multilingual": 4
+      "multilingual": 4,
+      "multilingual_wide": 3
     },
     {
       "id": "gemma-3-1b",
@@ -76,7 +77,8 @@
       "license": "Llama 3.2 Community License",
       "status": "pinned",
       "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use. Third-party GGUF conversion of the publisher's weights.",
-      "multilingual": 2
+      "multilingual": 2,
+      "multilingual_wide": 2
     },
     {
       "id": "gemma-3-4b",
@@ -92,7 +94,8 @@
       "license": "Gemma Terms of Use",
       "status": "pinned",
       "note": "Use is subject to the publisher's terms; read them before using the model for anything but personal use.",
-      "multilingual": 3
+      "multilingual": 3,
+      "multilingual_wide": 1
     },
     {
       "id": "qwen3-8b",

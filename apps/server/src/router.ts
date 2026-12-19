@@ -4,6 +4,7 @@
 // model is installed. Deliberately simple and predictable; a small classifier
 // model can be added behind the same function later.
 import type { Model, Registry } from "./registry.ts";
+import { detectLanguage } from "./language.ts";
 
 export type Category = "coding" | "math" | "reasoning" | "general";
 
@@ -30,15 +31,9 @@ const MATH_ASK = /\b(calculate|compute|evaluate|how much is|what is)\b[^?\n]{0,4
 const REASON_WORDS =
   /\b(step by step|think (it )?through|reason(ing)? (about|through)|prove that|logic puzzle|riddle|pros and cons|trade-?offs?|analy[sz]e|which is better|compare .+ (with|to|and)|what would happen if|plan (a|an|the|my)\b)/i;
 
-const HINGLISH = /\b(hai|hain|kya|kyu|kyon|nahi|nahin|mujhe|mujhko|kaise|kaisa|batao|bataiye|aap|tum|mera|meri|mein|hoon|karo|karna|chahiye|accha|achha|theek|kab|kahan|kaun|kitna|samjhao|matlab)\b/gi;
-
-/** True when the text is mostly in a non-Latin script, or is Hindi written in Latin letters. */
+/** True when the text is not English: another script, or Hindi or Gujarati typed in Latin letters. */
 export function needsMultilingual(text: string): boolean {
-  const t = text.slice(0, 2000);
-  const letters = t.match(/\p{L}/gu)?.length ?? 0;
-  const latin = t.match(/\p{Script=Latin}/gu)?.length ?? 0;
-  if (letters >= 3 && (letters - latin) / letters >= 0.3) return true;
-  return (t.match(HINGLISH)?.length ?? 0) >= 2;
+  return detectLanguage(text) !== null;
 }
 
 export function classify(text: string): { category: Category; reason: string } {
@@ -64,9 +59,12 @@ export function route(text: string, registry: Registry, defaultModel: string | n
   if (!general) return null;
   if (category === "general") {
     // Small English-first models write nonsense in other languages; prefer one measured to cope.
-    if (needsMultilingual(text)) {
-      const best = registry.installedChatModels().filter((m) => m.multilingual !== undefined).sort((x, y) => x.multilingual! - y.multilingual!)[0];
-      if (best) return { model: best.id, category, reason: "not written in English; using a model that handles other languages", fallback: false };
+    const lang = detectLanguage(text);
+    if (lang) {
+      // Hindi is handled by the quickest ranked model; other languages go to the wider list first.
+      const rank = (m: Model): number | undefined => (lang.name === "Hindi" ? m.multilingual : m.multilingual_wide ?? (m.multilingual === undefined ? undefined : 100 + m.multilingual));
+      const best = registry.installedChatModels().filter((m) => rank(m) !== undefined).sort((x, y) => rank(x)! - rank(y)!)[0];
+      if (best) return { model: best.id, category, reason: `written in ${lang.name ?? "another language"}; using a model that handles it`, fallback: false };
     }
     return { model: general.id, category, reason, fallback: false };
   }

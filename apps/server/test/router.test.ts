@@ -56,7 +56,7 @@ test("messages in other languages go to a model that handles them", async () => 
   const reg = new Registry(
     [
       { id: "tiny", name: "Tiny", category: "general", runtime: "llama.cpp", status: "pinned" },
-      { id: "multi-b", name: "B", category: "general", runtime: "llama.cpp", status: "pinned", multilingual: 2 },
+      { id: "multi-b", name: "B", category: "general", runtime: "llama.cpp", status: "pinned", multilingual: 2, multilingual_wide: 1 },
       { id: "multi-a", name: "A", category: "general", runtime: "llama.cpp", status: "pinned", multilingual: 1 },
     ],
     "/nonexistent",
@@ -64,4 +64,28 @@ test("messages in other languages go to a model that handles them", async () => 
   reg.isInstalled = () => true;
   assert.equal(route("भारत की राजधानी क्या है?", reg)!.model, "multi-a");
   assert.equal(route("What is the capital of India?", reg)!.model, "tiny");
+  assert.equal(route("shopping kaise kare", reg)!.model, "multi-a");
+  assert.equal(route("mane online shopping kevi rite karvi te kaho", reg)!.model, "multi-b");
+  assert.equal(route("Привет, как дела?", reg)!.model, "multi-b");
+});
+
+test("the language of a message is recognised by script and by common words", async () => {
+  const { detectLanguage, languageInstruction } = await import("../src/language.ts");
+  const cases: [string, string | null, boolean][] = [
+    ["shopping kaise kare", "Hindi", true],
+    ["mujhe chai banane ka tarika batao", "Hindi", true],
+    ["भारत की राजधानी क्या है?", "Hindi", false],
+    ["mane online shopping kevi rite karvi te kaho", "Gujarati", true],
+    ["kem cho, tame shu karo chho", "Gujarati", true],
+    ["ઓનલાઇન ખરીદી કેવી રીતે કરવી?", "Gujarati", false],
+  ];
+  for (const [text, name, romanized] of cases) {
+    const l = detectLanguage(text);
+    assert.ok(l, text);
+    assert.equal(l.name, name, text);
+    assert.equal(l.romanized, romanized, text);
+  }
+  for (const text of ["How do I shop online?", "What is the capital of India?", "Fix the bug in my function", "ok", "I mean the same thing"]) assert.equal(detectLanguage(text), null, text);
+  assert.equal(detectLanguage("Привет, как дела?")!.name, null);
+  assert.match(languageInstruction(detectLanguage("shopping kaise kare")!), /Reply only in Hindi, written in Devanagari script/);
 });

@@ -6,6 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { BackendError, type Backend } from "./backend.ts";
 import type { Store, Message } from "./db.ts";
 import type { Registry } from "./registry.ts";
+import { detectLanguage, languageInstruction } from "./language.ts";
 import { route } from "./router.ts";
 import { inferenceState, systemInfo } from "./sysinfo.ts";
 
@@ -155,6 +156,15 @@ async function chatCompletions(req: IncomingMessage, res: ServerResponse, deps: 
     if (!r) throw new HttpError(409, "no chat model is installed");
     body.model = r.model;
     routeNote = `${r.category}; ${r.reason}${r.fallback ? "; no model of that kind installed, using the general one" : ""}`;
+  }
+  // Answer in the user's language. A short message that shows no language of its
+  // own ("ok", "aur?") keeps the language of the two user messages before it; a
+  // longer one in plain English switches back.
+  if (!messages.some((m) => m.role === "system")) {
+    const users = [...messages].reverse().filter((m) => m.role === "user");
+    let lang = users[0] ? detectLanguage(users[0].content) : null;
+    if (!lang && users[0] && users[0].content.trim().split(/\s+/).length <= 3) lang = users.slice(1, 3).map((m) => detectLanguage(m.content)).find((l) => l !== null) ?? null;
+    if (lang) messages = [{ role: "system", content: languageInstruction(lang) }, ...messages];
   }
   const model = body.model as string;
   const routeHeaders: Record<string, string> = { "x-bschat-model": model, ...(routeNote ? { "x-bschat-route": routeNote } : {}) };
