@@ -26,6 +26,10 @@ echo "$WVKBD_SHA256  wvkbd.tar.gz" | sha256sum -c
 tar -xzf wvkbd.tar.gz && cd "wvkbd-v$WVKBD_VER"
 for f in config layout keymap; do cp "$f.mobintl.h" "$f.bschat.h"; done
 patch -p1 < "$SRC/wvkbd/bschat-layout.patch"
+# A key that forces Shift (such as "?") must still type its own character when
+# Shift is already on; upstream toggles the modifier instead.
+grep -q 'kb->mods ^ k->code_mod' keyboard.c
+sed -i 's/kb->mods ^ k->code_mod/kb->mods | k->code_mod/' keyboard.c
 make LAYOUT=bschat wvkbd-bschat
 install -m 755 wvkbd-bschat /usr/bin/wvkbd-bschat
 install -d /usr/share/licenses/wvkbd-bschat

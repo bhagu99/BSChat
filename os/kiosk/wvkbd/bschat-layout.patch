@@ -56,10 +56,26 @@ diff -u a/config.bschat.h b/config.bschat.h
    NumLayouts // signals the last item, may not be omitted
  };
  
+diff -u a/keymap.bschat.h b/keymap.bschat.h
+--- a/keymap.bschat.h	2026-12-19 18:26:07.119462100 +0530
++++ b/keymap.bschat.h	2026-12-19 21:55:42.690393600 +0530
+@@ -1226,9 +1226,9 @@
+         key <AB05>               {	[               b,               B, equal ] };\
+         key <AB06>               {	[               n,               N, question ] };\
+         key <AB07>               {	[               m,               M, exclam ] };\
+-        key <AB08>               {	[           comma,      apostrophe, less, U00AB] };\
+-        key <AB09>               {	[          period,        question, greater, U00BB] };\
+-        key <AB10>               {	[           slash,        greater ] };\
++        key <AB08>               {	[           comma,            less ] };\
++        key <AB09>               {	[           period,         greater ] };\
++        key <AB10>               {	[           slash,        question ] };\
+         key <I147>               {  [      exclamdown,   questiondown, exclamdown ] };\
+         key <RTSH>               {	[         Shift_R ] };\
+         key <KPMU>               {\
 diff -u a/layout.bschat.h b/layout.bschat.h
 --- a/layout.bschat.h	2026-12-19 18:26:06.521603300 +0530
-+++ b/layout.bschat.h	2026-12-19 21:54:39.386017000 +0530
-@@ -319,59 +319,63 @@
++++ b/layout.bschat.h	2026-12-19 21:55:42.690393600 +0530
+@@ -319,59 +319,62 @@
  };
  
  static struct key keys_special[] = {
@@ -116,15 +132,14 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {"", "Tab", 4.0, Code, KEY_SPACE},
 -  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
 -  {"Enter", "Enter", 2.0, Code, KEY_ENTER, .scheme = 1},
-+  /* BSChat: phone-style symbols page. Key codes follow wvkbd's own "latin"
-+   * keymap, which differs from a US keyboard: ? is Shift+period, > is
-+   * Shift+slash, < is AltGr+comma. */
++  /* BSChat: phone-style symbols page. The bschat keymap is US English:
++   * ? is Shift+slash, < is Shift+comma, > is Shift+period. */
 +  {"~", "~", 0.909, Code, KEY_GRAVE, 0, Shift},
 +  {"`", "`", 0.909, Code, KEY_GRAVE},
 +  {"\\", "\\", 0.909, Code, KEY_BACKSLASH},
 +  {"|", "|", 0.909, Code, KEY_BACKSLASH, 0, Shift},
-+  {"<", "<", 0.909, Code, KEY_COMMA, 0, AltGr},
-+  {">", ">", 0.909, Code, KEY_SLASH, 0, Shift},
++  {"<", "<", 0.909, Code, KEY_COMMA, 0, Shift},
++  {">", ">", 0.909, Code, KEY_DOT, 0, Shift},
 +  {"^", "^", 0.909, Code, KEY_6, 0, Shift},
 +  {"{", "{", 0.909, Code, KEY_LEFTBRACE, 0, Shift},
 +  {"}", "}", 0.909, Code, KEY_RIGHTBRACE, 0, Shift},
@@ -162,7 +177,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 +  {":", ":", 1.0, Code, KEY_SEMICOLON, 0, Shift},
 +  {";", ";", 1.0, Code, KEY_SEMICOLON},
 +  {"!", "!", 1.0, Code, KEY_1, 0, Shift},
-+  {"?", "?", 1.0, Code, KEY_DOT, 0, Shift},
++  {"?", "?", 1.0, Code, KEY_SLASH, 0, Shift},
 +  {"=", "=", 1.0, Code, KEY_EQUAL},
 +  {"⌫", "⌫", 2.0, Code, KEY_BACKSPACE, .scheme = 1},
 +  {"", "", 0.0, EndRow},
@@ -176,7 +191,7 @@ diff -u a/layout.bschat.h b/layout.bschat.h
  
    /* end of layout */
    {"", "", 0.0, Last},
-@@ -466,14 +470,13 @@
+@@ -466,14 +469,13 @@
    {"⌫", "⌫", 1.5, Code, KEY_BACKSPACE, .scheme = 1},
    {"", "", 0.0, EndRow},
  
@@ -189,11 +204,11 @@ diff -u a/layout.bschat.h b/layout.bschat.h
 -  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
 -  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
 +  {"?123", "?123", 1.5, NextLayer, .scheme = 1},
-+  {",", "'", 1.0, Code, KEY_COMMA, &layouts[ComposeBracket]},
++  {",", "<", 1.0, Code, KEY_COMMA, &layouts[ComposeBracket]},
 +  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
 +  {"", "", 2.5, Code, KEY_SPACE},
-+  {".", ".", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
-+  {"?", "?", 1.0, Code, KEY_DOT, 0, Shift},
++  {".", ">", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
++  {"?", "?", 1.0, Code, KEY_SLASH, 0, Shift},
 +  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
  
    /* end of layout */
