@@ -17,6 +17,16 @@ function subscribeTheme(onChange: () => void) {
 }
 const isDark = () => document.documentElement.classList.contains("dark");
 
+/** Model groups in the selector, in display order. */
+const CATEGORIES: [string, string][] = [
+  ["routing", "Fast"],
+  ["general", "General"],
+  ["advanced", "Advanced"],
+  ["coding", "Coding"],
+  ["reasoning", "Reasoning"],
+  ["math", "Maths"],
+];
+
 export default function Chat() {
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [modelId, setModelId] = useState("");
@@ -335,7 +345,14 @@ export default function Chat() {
           <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 min-w-28 max-w-[34vw] rounded-md border border-line bg-panel px-2 text-sm">
             {installed.length === 0 && <option value="">No model installed</option>}
             {installed.length > 0 && <option value="auto">Auto</option>}
-            {installed.map((m) => (
+            {CATEGORIES.filter(([key]) => installed.some((m) => m.category === key)).map(([key, label]) => (
+              <optgroup key={key} label={label}>
+                {installed.filter((m) => m.category === key).map((m) => (
+                  <option key={m.id} value={m.id}>{m.name}{m.active ? " (loaded)" : ""}</option>
+                ))}
+              </optgroup>
+            ))}
+            {installed.filter((m) => !CATEGORIES.some(([key]) => key === m.category)).map((m) => (
               <option key={m.id} value={m.id}>{m.name}{m.active ? " (loaded)" : ""}</option>
             ))}
           </select>
