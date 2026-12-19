@@ -114,6 +114,7 @@ export async function streamChat({ model, messages, conversationId, thinking, si
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
+  let reasoningOpen = false;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -126,8 +127,19 @@ export async function streamChat({ model, messages, conversationId, thinking, si
       const data = line.slice(5).trim();
       if (!data || data === "[DONE]") continue;
       try {
-        const delta = JSON.parse(data)?.choices?.[0]?.delta?.content;
-        if (typeof delta === "string" && delta) onText(delta);
+        const d = JSON.parse(data)?.choices?.[0]?.delta;
+        // Reasoning arrives in its own field; show it as the folded "thinking"
+        // part of the answer, so a reasoning model is not a silent wait.
+        const reasoning = d?.reasoning_content;
+        if (typeof reasoning === "string" && reasoning) {
+          onText(reasoningOpen ? reasoning : "<think>" + reasoning);
+          reasoningOpen = true;
+        }
+        const delta = d?.content;
+        if (typeof delta === "string" && delta) {
+          onText(reasoningOpen ? "</think>" + delta : delta);
+          reasoningOpen = false;
+        }
       } catch {
         /* partial event */
       }
