@@ -7,13 +7,15 @@ import { BackendError, type Backend } from "./backend.ts";
 import type { Store, Message } from "./db.ts";
 import type { Registry } from "./registry.ts";
 import { route } from "./router.ts";
-import { systemInfo } from "./sysinfo.ts";
+import { inferenceState, systemInfo } from "./sysinfo.ts";
 
 export interface AppDeps {
   registry: Registry;
   store: Store;
   backend: Backend;
   apiKey: string | null;
+  /** Status file of the thermal guard around the model process, if there is one. */
+  guardStatusPath?: string | null;
   webDir?: string | null;
   corsOrigin?: string | null;
   /** Preferred model for general requests in "auto" mode. */
@@ -276,7 +278,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, deps: AppDeps):
     const models = deps.registry.models.map((m) => ({ ...m, installed: deps.registry.isInstalled(m), active: deps.backend.active() === m.id }));
     return send(res, 200, { models });
   }
-  if (p === "/api/system" && method === "GET") return send(res, 200, { ...systemInfo(), active_model: deps.backend.active() });
+  if (p === "/api/system" && method === "GET") return send(res, 200, { ...systemInfo(), ...inferenceState(deps.guardStatusPath ?? null), active_model: deps.backend.active() });
 
   if (p === "/api/conversations" && method === "GET") {
     return send(res, 200, { conversations: deps.store.listConversations(url.searchParams.get("q") ?? undefined) });

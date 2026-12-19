@@ -66,6 +66,8 @@ export interface SystemInfo {
   battery_percent: number | null;
   battery_status: string | null;
   external_power: boolean | null;
+  max_temp_c: number | null;
+  inference_state: "running" | "paused" | null;
 }
 
 export const api = {

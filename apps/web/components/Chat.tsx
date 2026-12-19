@@ -33,6 +33,17 @@ export default function Chat() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
   const [thinking, setThinking] = useState(false);
+  // While an answer is being written, ask whether the device has paused the model to cool down.
+  const [cooling, setCooling] = useState<number | true | null>(null);
+  useEffect(() => {
+    if (!streaming) return;
+    const check = () => api.system().then((s) => setCooling(s.inference_state === "paused" ? (s.max_temp_c ?? true) : null)).catch(() => {});
+    const timer = setInterval(check, 4000);
+    return () => {
+      clearInterval(timer);
+      setCooling(null);
+    };
+  }, [streaming]);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
   const [sidebar, setSidebar] = useState(false);
   const [needsKey, setNeedsKey] = useState(false);
@@ -319,9 +330,9 @@ export default function Chat() {
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-line px-2 py-2">
           <button className={`${iconButton} md:hidden`} aria-label="Open menu" onClick={() => setSidebar(true)}><IconMenu /></button>
-          <h1 className="min-w-12 flex-1 truncate px-1 text-base font-medium">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
+          <h1 className="min-w-0 flex-1 truncate px-1 text-base font-medium">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
           <label className="sr-only" htmlFor="model">Model</label>
-          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 min-w-0 max-w-[30vw] shrink rounded-md border border-line bg-panel px-2 text-sm">
+          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 min-w-28 max-w-[34vw] rounded-md border border-line bg-panel px-2 text-sm">
             {installed.length === 0 && <option value="">No model installed</option>}
             {installed.length > 0 && <option value="auto">Auto</option>}
             {installed.map((m) => (
@@ -370,6 +381,11 @@ export default function Chat() {
                   )}
                 </div>
               ),
+            )}
+            {streaming && cooling !== null && (
+              <div role="status" className="rounded-lg border border-line bg-rail px-3 py-2 text-sm text-muted">
+                Paused to cool down{typeof cooling === "number" ? ` (${Math.round(cooling)} °C)` : ""}. The answer continues by itself when the phone is cooler.
+              </div>
             )}
             {error && (
               <div role="alert" className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">

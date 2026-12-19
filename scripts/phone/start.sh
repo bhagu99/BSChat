@@ -18,5 +18,6 @@ BSCHAT_HOST="${BSCHAT_HOST:-172.16.42.1}" \
 BSCHAT_API_KEY="$(cat "$HOME_DIR/api-key")" \
 BSCHAT_DATA_DIR="$HOME_DIR/data" \
 BSCHAT_LLAMA_SERVER="$HOME_DIR/llama-guarded" \
+BSCHAT_GUARD_STATUS="$HOME_DIR/guard-status.json" \
 BSCHAT_WEB_DIR="$HOME_DIR/app/apps/web/out" \
 exec "$HOME_DIR/node/bin/node" src/main.ts

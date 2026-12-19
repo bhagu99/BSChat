@@ -9,6 +9,7 @@ export interface Config {
   apiKey: string | null;
   /** Second listener on 127.0.0.1 without the key, for the device's own screen. */
   localListener: boolean;
+  guardStatusPath: string | null;
   registryPath: string;
   modelsDir: string;
   dbPath: string;
@@ -54,6 +55,7 @@ export function loadConfig(root: string): Config {
     host,
     port: int("BSCHAT_PORT", 8787),
     apiKey,
+    guardStatusPath: process.env.BSCHAT_GUARD_STATUS || null,
     localListener: !local && host !== "0.0.0.0" && host !== "::" && process.env.BSCHAT_LOCAL_LISTENER !== "0",
     registryPath: process.env.BSCHAT_REGISTRY ?? path.join(root, "models", "registry.json"),
     modelsDir: process.env.BSCHAT_MODELS_DIR ?? path.join(dataDir, "models"),

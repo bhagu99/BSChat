@@ -85,3 +85,25 @@ export function systemInfo(root = "/"): SystemInfo {
     external_power: externalPower,
   };
 }
+
+export interface InferenceState {
+  /** "paused" while the thermal guard holds the model process, otherwise "running". */
+  inference_state: "running" | "paused" | null;
+  inference_pause_reason: string | null;
+}
+
+/** Reads the status file h3-guard writes for the model process (h3-guard -S). */
+export function inferenceState(statusPath: string | null, now = Date.now()): InferenceState {
+  const none: InferenceState = { inference_state: null, inference_pause_reason: null };
+  if (!statusPath) return none;
+  try {
+    // The guard rewrites the file every few seconds; an old one is from an earlier run.
+    if (now - fs.statSync(statusPath).mtimeMs > 30000) return none;
+    const doc = JSON.parse(fs.readFileSync(statusPath, "utf8")) as { state?: unknown; reason?: unknown };
+    if (doc.state === "paused") return { inference_state: "paused", inference_pause_reason: typeof doc.reason === "string" && doc.reason ? doc.reason : null };
+    if (doc.state === "running") return { inference_state: "running", inference_pause_reason: null };
+  } catch {
+    /* no guard here, or the file is being rewritten */
+  }
+  return none;
+}

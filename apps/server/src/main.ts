@@ -16,7 +16,7 @@ fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 const registry = Registry.load(config.registryPath, config.modelsDir);
 const store = new Store(config.dbPath);
 const backend = new LlamaBackend(config, registry);
-const deps = { registry, store, backend, webDir: config.webDir, corsOrigin: config.corsOrigin, defaultModel: config.defaultModel };
+const deps = { registry, store, backend, guardStatusPath: config.guardStatusPath, webDir: config.webDir, corsOrigin: config.corsOrigin, defaultModel: config.defaultModel };
 const app = createApp({ ...deps, apiKey: config.apiKey });
 // When the server is opened to another address, the device's own screen still
 // reaches it on localhost, without the key: same trust as the localhost default.
