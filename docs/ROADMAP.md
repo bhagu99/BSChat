@@ -14,7 +14,7 @@ Legend: **done** (phone evidence), **written** (code and CI tests, not yet run o
 | `llama-server` built for the phone | **open**: added to the H3 Linux inference build, waiting for CI |
 | Node.js on the phone | **open**: the phone's system uses glibc, so the official arm64 build should run from `/data`; not tried |
 | Server running on the phone, reached over USB networking | **open** |
-| Qwen3 1.7B as the default model | **open**: file pinned and on the phone, speed being measured |
+| Qwen3 1.7B as the default model | **done** as a measurement: 4.3 generated tokens/s on the CPU. Not yet served through the API |
 | Chat interface (Next.js, streaming, Markdown, code blocks, dark and light) | **open** |
 
 ## Phase 2: Hardware acceleration
@@ -48,14 +48,13 @@ Storage-backed inference for larger models, image generation in the app (already
 
 These follow from measurements, or are estimates where marked.
 
-- Chat speed is set by the CPU. Measured: 12 to 16 tokens/s for a 0.6B model. **Estimates** by scaling: about 4 to 5 tokens/s at 1.7B, about 2 at 4B, about 1 at 8B. The larger defaults in the brief will feel slow.
+- Chat speed is set by the CPU. Measured: 12 to 16 tokens/s for a 0.6B model. Measured: 4.3 tokens/s at 1.7B and 1.9 at 4B. **Estimate** by scaling: about 1 at 8B. The larger defaults in the brief will feel slow.
 - The GPU does not speed up chat models on this phone. It does speed up image generation.
 - Heat limits sustained work: long jobs are paused at 85 °C hundreds of times.
 - Swap makes larger models fit, not faster.
 
 ## Next steps, in order
 
-1. Measure Qwen3 1.7B and 4B on the phone and record them.
-2. Get `llama-server` and Node.js onto the phone; run `apps/server` there; measure time to first token through the API.
-3. Build the chat interface against that API.
-4. Model downloads with checksum verification in the server.
+1. Get `llama-server` and Node.js onto the phone; run `apps/server` there; measure time to first token through the API.
+2. Build the chat interface against that API.
+3. Model downloads with checksum verification in the server.

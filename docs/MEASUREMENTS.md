@@ -22,6 +22,18 @@ llama.cpp release b13467, Qwen3 0.6B Q4_K_M, 4 threads, same prompts, seed and s
 
 The GPU path needs an experimental Mesa patch and a kernel change that are not in H3 Linux's main branch. With them, the GPU is about seven times slower than the CPU for this model. **BSChat therefore runs chat models on the CPU on this phone.**
 
+## Qwen3 sizes on the CPU
+
+`llama-bench` from llama.cpp b13467, Q4_K_M files, 4 threads, 128-token prompt and 64 generated tokens, 2 repetitions, under the thermal guard (169 pauses over the three runs). Checksums of the files were verified on the phone.
+
+| Model | File size | Prompt tokens/s | Generated tokens/s |
+|---|---|---|---|
+| Qwen3 0.6B | 0.40 GB | 20.7 ± 0.1 | 11.2 ± 0.05 |
+| Qwen3 1.7B | 1.11 GB | 6.6 ± 0.3 | 4.3 ± 0.2 |
+| Qwen3 4B | 2.50 GB | 2.5 ± 0.04 | 1.9 ± 0.05 |
+
+At 4B a 200-token answer takes about 1 minute 45 seconds, after roughly 40 seconds per 100 tokens of prompt. Peak memory was not recorded in these runs.
+
 ## Stable Diffusion 1.5 (512×512, 20 steps)
 
 | | CPU | GPU sampling + CPU decode |
@@ -49,4 +61,4 @@ For image generation the GPU is 2.7 times faster overall. The decode cannot run 
 
 ## Not measured yet
 
-Qwen3 1.7B, 4B and 8B, the coding and reasoning models, time to first token through the BSChat server, battery drain per answer, everything about voice, vision and documents.
+Qwen3 8B, the coding and reasoning models, peak memory per model, time to first token through the BSChat server, battery drain per answer, everything about voice, vision and documents.
