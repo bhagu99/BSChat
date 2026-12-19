@@ -17,6 +17,8 @@ function subscribeTheme(onChange: () => void) {
 }
 const isDark = () => document.documentElement.classList.contains("dark");
 
+const SUGGESTIONS = ["Explain how a rainbow forms", "Write a Python function that reverses a string", "Give me three ideas for dinner", "What is 15% of 240?"];
+
 /** Model groups in the selector, in display order. */
 const CATEGORIES: [string, string][] = [
   ["routing", "Fast"],
@@ -334,15 +336,18 @@ export default function Chat() {
             ))}
           </ul>
         </nav>
-        <p className="border-t border-line px-3 py-2 text-xs text-muted">Runs on this device. Nothing leaves it.</p>
+        <div className="flex items-center gap-2 border-t border-line px-3 py-2 text-xs text-muted">
+          <p className="flex-1">Runs on this device. Nothing leaves it.</p>
+          <button className={iconButton} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
+        </div>
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-line px-2 py-2">
           <button className={`${iconButton} md:hidden`} aria-label="Open menu" onClick={() => setSidebar(true)}><IconMenu /></button>
-          <h1 className="min-w-0 flex-1 truncate px-1 text-base font-medium">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
+          <h1 className="hidden min-w-0 flex-1 truncate px-1 text-base font-medium md:block">{temporary ? "Temporary chat" : (current?.title ?? "New chat")}</h1>
           <label className="sr-only" htmlFor="model">Model</label>
-          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-9 min-w-28 max-w-[34vw] rounded-md border border-line bg-panel px-2 text-sm">
+          <select id="model" value={modelId} onChange={(e) => chooseModel(e.target.value)} disabled={streaming || installed.length === 0} className="h-10 min-w-0 flex-1 rounded-full border border-line bg-panel px-3 text-sm font-medium md:max-w-xs md:flex-none">
             {installed.length === 0 && <option value="">No model installed</option>}
             {installed.length > 0 && <option value="auto">Auto</option>}
             {CATEGORIES.filter(([key]) => installed.some((m) => m.category === key)).map(([key, label]) => (
@@ -357,15 +362,21 @@ export default function Chat() {
             ))}
           </select>
           <Battery />
-          <button className={iconButton} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
+          <button className={`${iconButton} md:hidden`} aria-label="New chat" onClick={() => newChat(false)}><IconPlus /></button>
+          <button className={`${iconButton} hidden md:inline-flex`} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <IconSun /> : <IconMoon />}</button>
         </header>
 
         <div className="flex-1 overflow-y-auto">
           <div className="mx-auto flex max-w-3xl flex-col gap-5 px-3 py-5">
             {messages.length === 0 && (
-              <div className="py-16 text-center">
+              <div className="py-10 text-center">
                 <p className="text-2xl font-semibold">What can I help with?</p>
                 <p className="mt-2 text-sm text-muted">{temporary ? "This chat is not saved and is forgotten when you leave it." : "Answers are generated on this device and may take a moment to start."}</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  {SUGGESTIONS.map((text) => (
+                    <button key={text} type="button" className="rounded-full border border-line bg-panel px-3.5 py-2 text-sm hover:border-accent" onClick={() => { setDraft(text); inputRef.current?.focus(); }}>{text}</button>
+                  ))}
+                </div>
               </div>
             )}
             {messages.map((m, i) =>
@@ -380,17 +391,19 @@ export default function Chat() {
                       </div>
                     </div>
                   ) : (
-                    <>
-                      <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-user px-4 py-2.5 [overflow-wrap:anywhere]">{m.content}</div>
-                      <button className={`${iconButton} h-8 w-8 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100`} aria-label="Edit message" disabled={streaming} onClick={() => { setEditing(i); setEditText(m.content); }}><IconEdit /></button>
-                    </>
+                    <div className="flex max-w-full items-end justify-end gap-0.5">
+                      <button className={`${iconButton} h-8 w-8 opacity-60 md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100`} aria-label="Edit message" disabled={streaming} onClick={() => { setEditing(i); setEditText(m.content); }}><IconEdit /></button>
+                      <div className="min-w-0 max-w-[82%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-user px-4 py-2.5 [overflow-wrap:anywhere]">{m.content}</div>
+                    </div>
                   )}
                 </div>
               ) : (
-                <div key={m.id ?? `a${i}`} className="flex flex-col gap-1">
-                  {m.content ? <Markdown text={m.content} /> : <p className="cursor text-muted">{streaming ? "Loading the model and thinking" : "(no answer)"}</p>}
+                <div key={m.id ?? `a${i}`} className="flex flex-col items-start gap-1">
+                  <div className="max-w-full rounded-2xl rounded-bl-md border border-line bg-panel px-4 py-3">
+                    {m.content ? <Markdown text={m.content} /> : <p className="cursor text-muted">{streaming ? "Getting the model ready" : "(no answer)"}</p>}
+                  </div>
                   {!(streaming && i === messages.length - 1) && m.content && (
-                    <div className="flex items-center gap-1 text-xs text-muted">
+                    <div className="flex items-center gap-0.5 pl-1 text-xs text-muted">
                       <CopyButton text={m.content} label="Copy answer" />
                       {i === messages.length - 1 && <button className={`${iconButton} h-8 w-8`} aria-label="Regenerate answer" title="Regenerate" onClick={regenerate}><IconRetry /></button>}
                       {m.model && <span className="ml-1 font-mono" title={m.route ?? undefined}>{m.model}{m.route ? ` · ${m.route.split(";")[0]}` : ""}</span>}
@@ -415,7 +428,7 @@ export default function Chat() {
         </div>
 
         <form className="border-t border-line bg-bg px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <div className="mx-auto flex max-w-3xl items-end gap-2 rounded-2xl border border-line bg-panel p-2 focus-within:border-accent">
+          <div className="mx-auto flex max-w-3xl flex-col gap-1 rounded-3xl border border-line bg-panel px-3 pb-2 pt-2 shadow-sm focus-within:border-accent">
             <textarea
               ref={inputRef}
               value={draft}
@@ -429,14 +442,17 @@ export default function Chat() {
               rows={1}
               placeholder="Message BSChat"
               aria-label="Message"
-              className="max-h-48 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none focus-visible:outline-none placeholder:text-muted [field-sizing:content]"
+              className="max-h-40 min-h-10 w-full resize-none bg-transparent px-1 py-2 outline-none placeholder:text-muted [field-sizing:content]"
             />
-            <button type="button" aria-pressed={thinking} title="Think before answering: better on hard questions, much slower" onClick={() => setThinking((v) => !v)} className={`h-10 shrink-0 rounded-xl border px-2.5 text-sm ${thinking ? "border-accent bg-accent text-accent-ink" : "border-line text-muted"}`}>Think</button>
-            {streaming ? (
-              <button type="button" aria-label="Stop generating" className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink text-bg" onClick={() => abortRef.current?.abort()}><IconStop /></button>
-            ) : (
-              <button type="submit" aria-label="Send message" disabled={!draft.trim()} className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-ink disabled:opacity-40"><IconSend /></button>
-            )}
+            <div className="flex items-center gap-2">
+              <button type="button" aria-pressed={thinking} title="Think before answering: better on hard questions, much slower" onClick={() => setThinking((v) => !v)} className={`h-9 shrink-0 rounded-full border px-3.5 text-sm ${thinking ? "border-accent bg-accent text-accent-ink" : "border-line text-muted"}`}>{thinking ? "Thinking on" : "Think"}</button>
+              <span className="flex-1" />
+              {streaming ? (
+                <button type="button" aria-label="Stop generating" className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-bg" onClick={() => abortRef.current?.abort()}><IconStop /></button>
+              ) : (
+                <button type="submit" aria-label="Send message" disabled={!draft.trim()} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-ink disabled:opacity-40"><IconSend /></button>
+              )}
+            </div>
           </div>
         </form>
       </main>
