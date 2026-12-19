@@ -16,7 +16,7 @@ export function describeBattery(s: SystemInfo): { label: string; detail: string;
   // Plugged in but the battery is still draining: the supply gives less than the device uses.
   // Plugged in but the battery is still draining: the supply gives less than the device uses.
   const weak = !charging && status !== "full" && s.external_power === true;
-  if (weak) label = "Plugged in, draining";
+  if (weak) label = "Weak charger";
   const detail = weak ? "Plugged in, but the supply gives less than the device is using" : label;
   return { label, detail, charging, low };
 }

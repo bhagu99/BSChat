@@ -1,0 +1,196 @@
+diff -u a/config.bschat.h b/config.bschat.h
+--- a/config.bschat.h	2026-12-19 18:26:05.926801400 +0530
++++ b/config.bschat.h	2026-12-19 18:26:07.787749700 +0530
+@@ -1,17 +1,16 @@
+ #ifndef config_h_INCLUDED
+ #define config_h_INCLUDED
+ 
+-#define DEFAULT_FONT "Sans 14"
+-#define DEFAULT_ROUNDING 5
+-#define SHIFT_SPACE_IS_TAB
++#define DEFAULT_FONT "Sans 16"
++#define DEFAULT_ROUNDING 8
+ static const int transparency = 255;
+ 
+ struct clr_scheme schemes[] = {
+ {
+   /* colors */
+-  .bg = {.bgra = {15, 15, 15, transparency}},
+-  .fg = {.bgra = {45, 45, 45, transparency}},
+-  .high = {.bgra = {100, 100, 100, transparency}},
++  .bg = {.bgra = {35, 32, 31, transparency}},
++  .fg = {.bgra = {76, 71, 69, transparency}},
++  .high = {.bgra = {117, 110, 107, transparency}},
+   .swipe = {.bgra = {100, 255, 100, 64}},
+   .text = {.color = UINT32_MAX},
+   .text_press = {.color = UINT32_MAX},
+@@ -21,9 +20,9 @@
+ },
+ {
+   /* colors */
+-  .bg = {.bgra = {15, 15, 15, transparency}},
+-  .fg = {.bgra = {32, 32, 32, transparency}},
+-  .high = {.bgra = {100, 100, 100, transparency}},
++  .bg = {.bgra = {35, 32, 31, transparency}},
++  .fg = {.bgra = {54, 49, 47, transparency}},
++  .high = {.bgra = {117, 110, 107, transparency}},
+   .swipe = {.bgra = {100, 255, 100, 64}},
+   .text_press = {.color = UINT32_MAX},
+   .text_swipe = {.color = UINT32_MAX},
+@@ -35,15 +34,15 @@
+ 
+ /* layers is an ordered list of layouts, used to cycle through */
+ static enum layout_id layers[] = {
+-  Full, // First layout is the default layout on startup
++  Simple, // First layout is the default layout on startup
+   Special,
+   NumLayouts // signals the last item, may not be omitted
+ };
+ 
+ /* layers is an ordered list of layouts, used to cycle through */
+ static enum layout_id landscape_layers[] = {
+-  Landscape, // First layout is the default layout on startup
+-  LandscapeSpecial,
++  Simple, // First layout is the default layout on startup
++  Special,
+   NumLayouts // signals the last item, may not be omitted
+ };
+ 
+diff -u a/layout.bschat.h b/layout.bschat.h
+--- a/layout.bschat.h	2026-12-19 18:26:06.521603300 +0530
++++ b/layout.bschat.h	2026-12-19 18:26:07.787749700 +0530
+@@ -319,59 +319,61 @@
+ };
+ 
+ static struct key keys_special[] = {
+-  {"Esc", "Esc", 1.0, Code, KEY_ESC, .scheme = 1},
+-  {"Alt", "Alt", 1.0, Mod, Alt, .scheme = 1},
+-  {"↑", "↑", 1.0, Code, KEY_UP, .scheme = 1},
+-  {"↓", "↓", 1.0, Code, KEY_DOWN, .scheme = 1},
+-  {"←", "←", 1.0, Code, KEY_LEFT, .scheme = 1},
+-  {"→", "→", 1.0, Code, KEY_RIGHT, .scheme = 1},
+-  {"⇈", "⇈", 1.0, Code, KEY_PAGEUP, .scheme = 1},
+-  {"⇊", "⇊", 1.0, Code, KEY_PAGEDOWN, .scheme = 1},
+-  {"⇤", "⇤", 1.0, Code, KEY_HOME, .scheme = 1},
+-  {"⇥", "⇥", 1.0, Code, KEY_END, .scheme = 1},
+-  {"", "", 0.0, EndRow},
+-
+-  {"1", "!", 1.0, Code, KEY_1},
+-  {"2", "@", 1.0, Code, KEY_2},
+-  {"3", "#", 1.0, Code, KEY_3},
+-  {"4", "$", 1.0, Code, KEY_4},
+-  {"5", "%", 1.0, Code, KEY_5},
+-  {"6", "^", 1.0, Code, KEY_6},
+-  {"7", "&", 1.0, Code, KEY_7},
+-  {"8", "*", 1.0, Code, KEY_8},
+-  {"9", "(", 1.0, Code, KEY_9, &layouts[ComposeBracket]},
+-  {"0", ")", 1.0, Code, KEY_0, &layouts[ComposeBracket]},
+-  {"", "", 0.0, EndRow},
+-
+-  {"CpL", "CpL", 1.0, Mod, CapsLock, .scheme = 1},
+-  {"Sup", "Sup", 1.0, Mod, Super, .scheme = 1},
+-  {"`", "~", 1.0, Code, KEY_GRAVE},
+-  {"'", "\"", 1.0, Code, KEY_APOSTROPHE},
+-  {"-", "_", 1.0, Code, KEY_MINUS},
+-  {"=", "+", 1.0, Code, KEY_EQUAL},
+-  {"[", "{", 1.0, Code, KEY_LEFTBRACE},
+-  {"]", "}", 1.0, Code, KEY_RIGHTBRACE},
+-  {"\\", "|", 1.0, Code, KEY_BACKSLASH},
+-  {"Del", "Del", 1.0, Code, KEY_DELETE, .scheme = 1},
+-  {"", "", 0.0, EndRow},
+-
+-  {"⇧", "⇫", 2.0, Mod, Shift, .scheme = 1},
+-  {";", ":", 1.0, Code, KEY_SEMICOLON},
+-  {"/", ">", 1.0, Code, KEY_SLASH},
+-  {"<", "«", 1.0, Code, KEY_COMMA, 0, AltGr},
+-  {">", "»", 1.0, Code, KEY_DOT, 0, AltGr},
+-  {"¡", "¿", 1.0, Code, KEY_MENU},
+-  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
+-  {"AGr", "AGr", 1.0, Mod, AltGr, .scheme = 1},
+-  {"⌫", "⌫", 1.0, Code, KEY_BACKSPACE, .scheme = 1},
+-  {"", "", 0.0, EndRow},
+-
+-  {"Abc", "Abc", 1.0, BackLayer, .scheme = 1},
+-  {"⌨͕", "⌨͔", 1.0, NextLayer, .scheme = 1},
+-  {",", "'", 1.0, Code, KEY_COMMA, &layouts[ComposeMath]},
+-  {"", "Tab", 4.0, Code, KEY_SPACE},
+-  {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
+-  {"Enter", "Enter", 2.0, Code, KEY_ENTER, .scheme = 1},
++  /* BSChat: phone-style symbols page */
++  {"~", "~", 0.909, Code, KEY_GRAVE, 0, Shift},
++  {"`", "`", 0.909, Code, KEY_GRAVE},
++  {"\\", "\\", 0.909, Code, KEY_BACKSLASH},
++  {"|", "|", 0.909, Code, KEY_BACKSLASH, 0, Shift},
++  {"<", "<", 0.909, Code, KEY_COMMA, 0, Shift},
++  {">", ">", 0.909, Code, KEY_DOT, 0, Shift},
++  {"^", "^", 0.909, Code, KEY_6, 0, Shift},
++  {"{", "{", 0.909, Code, KEY_LEFTBRACE, 0, Shift},
++  {"}", "}", 0.909, Code, KEY_RIGHTBRACE, 0, Shift},
++  {"[", "[", 0.909, Code, KEY_LEFTBRACE},
++  {"]", "]", 0.909, Code, KEY_RIGHTBRACE},
++  {"", "", 0.0, EndRow},
++
++  {"1", "1", 1.0, Code, KEY_1},
++  {"2", "2", 1.0, Code, KEY_2},
++  {"3", "3", 1.0, Code, KEY_3},
++  {"4", "4", 1.0, Code, KEY_4},
++  {"5", "5", 1.0, Code, KEY_5},
++  {"6", "6", 1.0, Code, KEY_6},
++  {"7", "7", 1.0, Code, KEY_7},
++  {"8", "8", 1.0, Code, KEY_8},
++  {"9", "9", 1.0, Code, KEY_9},
++  {"0", "0", 1.0, Code, KEY_0},
++  {"", "", 0.0, EndRow},
++
++  {"@", "@", 1.0, Code, KEY_2, 0, Shift},
++  {"#", "#", 1.0, Code, KEY_3, 0, Shift},
++  {"$", "$", 1.0, Code, KEY_4, 0, Shift},
++  {"_", "_", 1.0, Code, KEY_MINUS, 0, Shift},
++  {"&", "&", 1.0, Code, KEY_7, 0, Shift},
++  {"-", "-", 1.0, Code, KEY_MINUS},
++  {"+", "+", 1.0, Code, KEY_EQUAL, 0, Shift},
++  {"(", "(", 1.0, Code, KEY_9, 0, Shift},
++  {")", ")", 1.0, Code, KEY_0, 0, Shift},
++  {"/", "/", 1.0, Code, KEY_SLASH},
++  {"", "", 0.0, EndRow},
++
++  {"*", "*", 1.0, Code, KEY_8, 0, Shift},
++  {"\"", "\"", 1.0, Code, KEY_APOSTROPHE, 0, Shift},
++  {"'", "'", 1.0, Code, KEY_APOSTROPHE},
++  {":", ":", 1.0, Code, KEY_SEMICOLON, 0, Shift},
++  {";", ";", 1.0, Code, KEY_SEMICOLON},
++  {"!", "!", 1.0, Code, KEY_1, 0, Shift},
++  {"?", "?", 1.0, Code, KEY_SLASH, 0, Shift},
++  {"=", "=", 1.0, Code, KEY_EQUAL},
++  {"⌫", "⌫", 2.0, Code, KEY_BACKSPACE, .scheme = 1},
++  {"", "", 0.0, EndRow},
++
++  {"ABC", "ABC", 1.5, BackLayer, .scheme = 1},
++  {",", ",", 1.0, Code, KEY_COMMA},
++  {"%", "%", 1.0, Code, KEY_5, 0, Shift},
++  {"", "", 3.5, Code, KEY_SPACE},
++  {".", ".", 1.0, Code, KEY_DOT},
++  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
+ 
+   /* end of layout */
+   {"", "", 0.0, Last},
+@@ -466,14 +468,12 @@
+   {"⌫", "⌫", 1.5, Code, KEY_BACKSPACE, .scheme = 1},
+   {"", "", 0.0, EndRow},
+ 
+-  {"⌨͕", "⌨͔", 1.0, NextLayer, .scheme = 1},
+-  {"Cmp", "Cmp", 1.0, Compose, .scheme = 1},
+-  {"Ctr", "Ctr", 1.0, Mod, Ctrl, .scheme = 1},
+-  {"-", "_", 0.75, Code, KEY_MINUS, &layouts[ComposeMath]},
+-  {",", "'", 0.75, Code, KEY_COMMA, &layouts[ComposeBracket]},
+-  {"", "Tab", 3.0, Code, KEY_SPACE},
++  {"?123", "?123", 1.5, NextLayer, .scheme = 1},
++  {",", "'", 1.0, Code, KEY_COMMA, &layouts[ComposeBracket]},
++  {"🙂", "🙂", 1.0, Layout, 0, &layouts[Emoji]},
++  {"", "", 3.5, Code, KEY_SPACE},
+   {".", "?", 1.0, Code, KEY_DOT, &layouts[ComposePunctuation]},
+-  {"Enter", "Enter", 1.5, Code, KEY_ENTER, .scheme = 1},
++  {"↵", "↵", 2.0, Code, KEY_ENTER, .scheme = 1},
+ 
+   /* end of layout */
+   {"", "", 0.0, Last},

@@ -15,6 +15,24 @@ apk add --no-cache \
   font-dejavu font-noto font-noto-emoji \
   xkeyboard-config dbus
 
+# Phone-style keyboard layout: wvkbd built from source with our layout patch
+# (see wvkbd/README.md). The packaged wvkbd stays installed as a fallback.
+WVKBD_VER=0.21
+WVKBD_SHA256=9fbe3beca107d1ebbee90116d891a353df8deadeea491edea96fb29a5bff9378
+apk add --no-cache --virtual .wvkbd-build build-base pkgconf wayland-dev libxkbcommon-dev pango-dev patch
+mkdir /tmp/wvkbd && cd /tmp/wvkbd
+wget -q -O wvkbd.tar.gz "https://git.sr.ht/~proycon/wvkbd/archive/v$WVKBD_VER.tar.gz"
+echo "$WVKBD_SHA256  wvkbd.tar.gz" | sha256sum -c
+tar -xzf wvkbd.tar.gz && cd "wvkbd-v$WVKBD_VER"
+for f in config layout keymap; do cp "$f.mobintl.h" "$f.bschat.h"; done
+patch -p1 < "$SRC/wvkbd/bschat-layout.patch"
+make LAYOUT=bschat wvkbd-bschat
+install -m 755 wvkbd-bschat /usr/bin/wvkbd-bschat
+install -d /usr/share/licenses/wvkbd-bschat
+install -m 644 LICENSE COPYING "$SRC/wvkbd/bschat-layout.patch" /usr/share/licenses/wvkbd-bschat/
+cd / && rm -rf /tmp/wvkbd
+apk del .wvkbd-build
+
 # The browser runs as an unprivileged user; seatd hands it the display and the
 # touch panel.
 addgroup -S seat 2>/dev/null || true
