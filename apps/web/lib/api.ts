@@ -28,8 +28,26 @@ export interface ModelInfo {
   size_bytes?: number;
 }
 
+/** Thrown when the server wants an API key (it is open to the network). */
+export class NeedsKeyError extends Error {
+  constructor() {
+    super("This BSChat server needs its API key.");
+    this.name = "NeedsKeyError";
+  }
+}
+
+const KEY_STORE = "bschat-api-key";
+export const getApiKey = (): string => (typeof localStorage === "undefined" ? "" : (localStorage.getItem(KEY_STORE) ?? ""));
+export const setApiKey = (key: string): void => localStorage.setItem(KEY_STORE, key.trim());
+
+function withKey(init: RequestInit = {}): RequestInit {
+  const key = getApiKey();
+  return key ? { ...init, headers: { ...(init.headers as Record<string, string> | undefined), authorization: `Bearer ${key}` } } : init;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(BASE + path, init);
+  const res = await fetch(BASE + path, withKey(init));
+  if (res.status === 401) throw new NeedsKeyError();
   if (!res.ok) {
     let message = `${res.status} ${res.statusText}`;
     try {
@@ -65,9 +83,10 @@ export interface ChatRequest {
 /** Streams one answer. Resolves when the stream ends or is aborted. */
 export async function streamChat({ model, messages, conversationId, signal, onText }: ChatRequest): Promise<void> {
   const res = await fetch(BASE + "/v1/chat/completions", {
-    ...post({ model, messages, stream: true, ...(conversationId ? { conversation_id: conversationId } : {}) }),
+    ...withKey(post({ model, messages, stream: true, ...(conversationId ? { conversation_id: conversationId } : {}) })),
     signal,
   });
+  if (res.status === 401) throw new NeedsKeyError();
   if (!res.ok || !res.body) {
     let message = `${res.status} ${res.statusText}`;
     try {

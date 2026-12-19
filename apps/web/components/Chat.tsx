@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { api, streamChat, type Conversation, type Message, type ModelInfo } from "@/lib/api";
+import { api, NeedsKeyError, setApiKey, streamChat, type Conversation, type Message, type ModelInfo } from "@/lib/api";
 import Markdown, { CopyButton } from "./Markdown";
 import { IconClose, IconEdit, IconGhost, IconMenu, IconMoon, IconPin, IconPlus, IconRetry, IconSearch, IconSend, IconStop, IconSun, IconTrash } from "./Icons";
 
@@ -32,6 +32,9 @@ export default function Chat() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameText, setRenameText] = useState("");
   const [sidebar, setSidebar] = useState(false);
+  const [needsKey, setNeedsKey] = useState(false);
+  const [keyText, setKeyText] = useState("");
+  const [reload, setReload] = useState(0);
   const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -39,13 +42,19 @@ export default function Chat() {
 
   const installed = models.filter((m) => m.installed && m.runtime === "llama.cpp");
 
+  /** Shows an error, or the key form when the server asks for its key. */
+  const fail = useCallback((e: unknown) => {
+    if (e instanceof NeedsKeyError) setNeedsKey(true);
+    else setError((e as Error).message);
+  }, []);
+
   const refreshList = useCallback(async (q: string) => {
     try {
       setConversations(await api.conversations(q || undefined));
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
-  }, []);
+  }, [fail]);
 
   useEffect(() => {
     api
@@ -57,13 +66,13 @@ export default function Chat() {
         const pick = usable.find((m) => m.id === saved) ?? usable.find((m) => m.active) ?? usable[0];
         if (pick) setModelId(pick.id);
       })
-      .catch((e: Error) => setError(`Cannot reach the BSChat server: ${e.message}`));
-  }, []);
+      .catch((e: Error) => (e instanceof NeedsKeyError ? setNeedsKey(true) : setError(`Cannot reach the BSChat server: ${e.message}`)));
+  }, [reload]);
 
   useEffect(() => {
     const t = setTimeout(() => refreshList(query), query ? 250 : 0);
     return () => clearTimeout(t);
-  }, [query, refreshList]);
+  }, [query, refreshList, reload]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -103,7 +112,7 @@ export default function Chat() {
       setTemporary(false);
       setMessages(c.messages);
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   }
 
@@ -138,7 +147,7 @@ export default function Chat() {
           }),
       });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setError((e as Error).message);
+      if ((e as Error).name !== "AbortError") fail(e);
     } finally {
       setStreaming(false);
       abortRef.current = null;
@@ -171,7 +180,7 @@ export default function Chat() {
       if (!temporary && currentId && target.id) await api.truncate(currentId, target.id);
       await run(text, messages.slice(0, index), currentId);
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   }
 
@@ -189,7 +198,7 @@ export default function Chat() {
       await api.update(id, { title });
       refreshList(query);
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   }
 
@@ -198,7 +207,7 @@ export default function Chat() {
       await api.update(c.id, { pinned: !c.pinned });
       refreshList(query);
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   }
 
@@ -209,12 +218,34 @@ export default function Chat() {
       if (c.id === currentId) newChat(false);
       refreshList(query);
     } catch (e) {
-      setError((e as Error).message);
+      fail(e);
     }
   }
 
   const current = conversations.find((c) => c.id === currentId);
   const lastIsAnswer = messages.length > 0 && messages[messages.length - 1].role === "assistant";
+
+  if (needsKey) {
+    return (
+      <form
+        className="mx-auto flex h-dvh max-w-sm flex-col justify-center gap-3 px-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setApiKey(keyText);
+          setKeyText("");
+          setNeedsKey(false);
+          setError(null);
+          setReload((n) => n + 1);
+        }}
+      >
+        <h1 className="text-xl font-semibold">BSChat API key</h1>
+        <p className="text-sm text-muted">This server is open to the network, so it asks for the key it was started with. The key is kept in this browser only.</p>
+        <label className="text-sm font-medium" htmlFor="apikey">API key</label>
+        <input id="apikey" type="password" autoComplete="off" autoFocus value={keyText} onChange={(e) => setKeyText(e.target.value)} className="h-10 rounded-lg border border-line bg-panel px-3" />
+        <button type="submit" disabled={!keyText.trim()} className="h-10 rounded-lg bg-accent font-medium text-accent-ink disabled:opacity-40">Continue</button>
+      </form>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden">

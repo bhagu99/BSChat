@@ -2,13 +2,13 @@
 
 An offline, multi-model AI assistant for the OnePlus 6T (McLaren Edition, `fajita`). No cloud API, no subscription, no network needed after setup.
 
-**Status: early.** What exists today is the local API server, the model registry and a first chat interface. None of the application has run on the phone yet; the models have. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is not, and [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) for every number measured on the real phone.
+**Status: early.** What exists today is the local API server, the model registry and a first chat interface. The server runs on the phone and answers from real models over USB networking; the interface is served from the phone but has only been exercised by hand with stand-in answers. Nothing appears on the phone's own screen yet. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is done and what is not, and [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) for every number measured on the real phone.
 
 ## What works
 
 | Part | State |
 |---|---|
-| `apps/server`: OpenAI-compatible chat endpoint, streaming, stop, conversation history in SQLite, model list, system readings, API key, memory budget before loading a model, serves the interface | Written, 16 tests pass on a PC against a stand-in for `llama-server`. Not yet run on the phone |
+| `apps/server`: OpenAI-compatible chat endpoint, streaming, stop, conversation history in SQLite, model list, system readings, API key, memory budget before loading a model, serves the interface | 16 tests pass in CI against a stand-in for `llama-server`; runs on the phone with Qwen3 0.6B, 1.7B and 4B |
 | `apps/web`: chat interface (history, search, pin, rename, temporary chat, streaming, stop, regenerate, edit, Markdown, code, formulas, dark and light) | Written, checked in a desktop browser against stand-in answers. Not yet used with a real model or on the phone |
 | `models/registry.json`: every model from the project brief, with its verification state | 4 models pinned by revision and checksum; the rest are candidates that cannot be enabled |
 | Operating system for the phone | Provided by [H3 Linux](https://github.com/bhagu99/h3-linux), which boots on the 6T from RAM without flashing anything |
@@ -63,6 +63,9 @@ curl http://127.0.0.1:8787/v1/chat/completions -H 'content-type: application/jso
 | `POST /api/conversations/:id/truncate` | Drop a message and all later ones (regenerate, edit) |
 
 ## Phone, installation and recovery
+
+On the phone BSChat lives in `/data/bschat` and is started with `scripts/phone/start.sh`; the comment at the top of that script lists what goes where. A computer on the USB cable then opens `http://172.16.42.1:8787` and enters the key from `/data/bschat/api-key`.
+
 
 BSChat does not ship its own OS image yet. The phone side is H3 Linux: it is started with `fastboot boot` from RAM, keeps Android's other slot and the partition backup untouched, and never writes the bootloader, modem or calibration partitions. Its repository documents the boot, storage and recovery procedure. Android's `userdata` on the development phone was erased, with the owner's approval, to hold models and data.
 

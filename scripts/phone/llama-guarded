@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs the model server under H3 Linux's thermal guard, so inference pauses at
+# the profile's temperature limit like every other heavy job on the phone.
+# Use as BSCHAT_LLAMA_SERVER. BSCHAT_HOME defaults to /data/bschat.
+exec h3-guard -c /etc/h3/profiles/balanced.conf -s storage_path=/data -- "${BSCHAT_HOME:-/data/bschat}/llama-server" "$@"

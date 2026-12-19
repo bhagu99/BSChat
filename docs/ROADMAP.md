@@ -9,12 +9,12 @@ Legend: **done** (phone evidence), **written** (code and CI tests, not yet run o
 | Item | State |
 |---|---|
 | llama.cpp CPU inference on the phone | **done** for Qwen3 0.6B (H3 Linux, see MEASUREMENTS) |
-| Local API, OpenAI-compatible, streaming, stop | **written** (`apps/server`) |
+| Local API, OpenAI-compatible, streaming, stop | **done**: answers from Qwen3 0.6B, 1.7B and 4B through the API on the phone. Stop and conversation storage are covered by CI tests only |
 | Conversation history (create, rename, pin, search, delete) | **written** (`apps/server`, SQLite) |
-| `llama-server` built for the phone | **open**: added to the H3 Linux inference build, waiting for CI |
-| Node.js on the phone | **open**: the phone's system uses glibc, so the official arm64 build should run from `/data`; not tried |
-| Server running on the phone, reached over USB networking | **open** |
-| Qwen3 1.7B as the default model | **done** as a measurement: 4.3 generated tokens/s on the CPU. Not yet served through the API |
+| `llama-server` built for the phone | **done** (H3 Linux inference package) |
+| Node.js on the phone | **done**: official Node.js 24.24.0 linux-arm64 runs from `/data`, including built-in SQLite |
+| Server running on the phone, reached over USB networking | **done** (`scripts/phone/start.sh`, API key required) |
+| Qwen3 1.7B as the default model | **done**: 4.3 generated tokens/s sustained on the CPU, served through the API |
 | Chat interface (Next.js, streaming, Markdown, code blocks, formulas, dark and light) | **written** (`apps/web`), checked in a desktop browser with stand-in answers only |
 
 ## Phase 2: Hardware acceleration
@@ -22,10 +22,10 @@ Legend: **done** (phone evidence), **written** (code and CI tests, not yet run o
 | Item | State |
 |---|---|
 | Vulkan on the Adreno 630 | **done, experimentally**: works only with an H3-only Mesa patch and a longer kernel GPU watchdog, both on a branch |
-| CPU against GPU benchmark | **done** for Qwen3 0.6B and Stable Diffusion 1.5. Chat: CPU wins by about 7×. Images: GPU wins by 2.7× |
+| CPU against GPU benchmark | **done** for Qwen3 0.6B, 1.7B, 4B and Stable Diffusion 1.5. Chat: CPU wins by 5 to 7× at every size. Images: GPU wins by 2.7× |
 | Backend chosen from benchmarks | **open** in code. The measured answer today is CPU for every chat model |
 | Memory budget before loading | **written** (file size plus overhead against available RAM minus a reserve) |
-| Model switching, one model resident | **written** (the supervisor stops one model before starting the next) |
+| Model switching, one model resident | **done** on the phone |
 | LRU cache of several models, context-length adjustment, recovery after out-of-memory | **open** |
 
 ## Phase 3: Multi-model intelligence
@@ -55,6 +55,6 @@ These follow from measurements, or are estimates where marked.
 
 ## Next steps, in order
 
-1. Get `llama-server` and Node.js onto the phone; run `apps/server` there; measure time to first token through the API.
-2. Use the interface with a real model on the phone; fix what that shows.
+1. Use the interface by hand with a real model (from a PC browser over USB); fix what that shows.
+2. Start BSChat at boot instead of by hand.
 3. Model downloads with checksum verification in the server.

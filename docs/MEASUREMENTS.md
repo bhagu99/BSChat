@@ -34,6 +34,35 @@ The GPU path needs an experimental Mesa patch and a kernel change that are not i
 
 At 4B a 200-token answer takes about 1 minute 45 seconds, after roughly 40 seconds per 100 tokens of prompt. Peak memory was not recorded in these runs.
 
+## Chat models on the GPU, by size
+
+Same prompt and settings on both backends (`llama-completion`, 48 tokens, greedy, 4 threads; GPU with all layers offloaded, experimental driver). One run each.
+
+| Model | CPU generated tokens/s | GPU generated tokens/s | CPU, 7-token prompt | GPU, 7-token prompt |
+|---|---|---|---|---|
+| Qwen3 0.6B | 12.0 to 16.2 | 1.9 | 0.18 s | 19.6 to 23.1 s |
+| Qwen3 1.7B | 5.2 | 0.89 | 2.8 s | 51.7 s |
+| Qwen3 4B | 2.0 | 0.43 | 5.2 s | 121 s |
+
+The GPU is 5 to 7 times slower at every size, and its first answer waits much longer. A larger model does not close the gap.
+
+## BSChat on the phone, end to end
+
+`apps/server` on Node.js 24.24.0 (official linux-arm64 build, on `/data`), `llama-server` from H3 Linux CI run 50481024100 under the thermal guard, CPU, 4 threads, context 4096. Requests sent to the API over USB networking.
+
+| Measurement | Result |
+|---|---|
+| Qwen3 1.7B, first answer including model load | first token after 5.0 s |
+| Qwen3 1.7B, model already loaded | first token after 0.7 s |
+| Qwen3 0.6B, first answer including the switch from 1.7B | first token after 2.7 s |
+| Short answers, generation speed reported by `llama-server` | 0.6B: 10.0, 1.7B: 5.2 to 9.1, 4B: 2.4 tokens/s |
+| Switch to a model and get a short answer, whole request | 0.6B: 4.1 s, 1.7B: 5.4 s, 4B: 12.4 s |
+| Model switching | one model process at a time, confirmed in the process list |
+| Peak memory of the model process | 0.6B: 0.92 GB, 1.7B: 1.61 GB |
+| Memory of the BSChat server process | 0.12 GB |
+
+These are short answers on a cool phone; sustained speeds are the `llama-bench` figures above. The interface was served by the phone and loaded from a PC; it has not been used by hand with a real model yet, and nothing is shown on the phone's own screen.
+
 ## Stable Diffusion 1.5 (512×512, 20 steps)
 
 | | CPU | GPU sampling + CPU decode |
@@ -61,4 +90,4 @@ For image generation the GPU is 2.7 times faster overall. The decode cannot run 
 
 ## Not measured yet
 
-Qwen3 8B, the coding and reasoning models, peak memory per model, time to first token through the BSChat server, battery drain per answer, everything about voice, vision and documents.
+Qwen3 8B, the coding and reasoning models, peak memory of the 4B model, battery drain per answer, everything about voice, vision and documents.
