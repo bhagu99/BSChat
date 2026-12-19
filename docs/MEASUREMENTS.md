@@ -91,3 +91,26 @@ For image generation the GPU is 2.7 times faster overall. The decode cannot run 
 ## Not measured yet
 
 Qwen3 8B, the coding and reasoning models, peak memory of the 4B model, battery drain per answer, everything about voice, vision and documents.
+
+## On the phone's own screen (2026-12-19, OnePlus 6T, physical device)
+
+Screen layer from `os/kiosk` (Alpine 3.25.1, sway, wvkbd, Chromium; CI runs
+50486842501 and 50490064269), software rendering, H3 Linux experimental image
+underneath. Checked with screenshots taken on the device by `kiosk shot`;
+touch input was used by the owner, not measured.
+
+| What | Result |
+|---|---|
+| Screen layer on storage | 886 MB |
+| BSChat opens on the panel (1080×2340, scale 3) and reaches the server on localhost without a key | yes |
+| Qwen3 0.6B, reasoning off, first visible text (model loaded) | 0.14 s |
+| Qwen3 0.6B, reasoning off, whole answer (60 chunks) | 10.2 s |
+| Qwen3 0.6B, reasoning on, first visible text | 14.0 s |
+| Qwen3 0.6B, reasoning on, whole answer | 20.3 s |
+
+One request made while a GPU test kept a CPU core near 79 °C took 21 s to
+start and 130 s in all: the thermal guard had paused the model process (pause
+at 85 °C, resume below 75 °C). The interface now says so while it happens.
+
+Not verified: GPU rendering of the screen (`BSCHAT_RENDERER=gles2`,
+`BSCHAT_BROWSER_GPU=1`), start at boot, audio, camera, Bluetooth.
